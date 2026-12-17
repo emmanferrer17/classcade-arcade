@@ -2,16 +2,22 @@
  * =====================================================================
  * Classcade - Slot Machine Randomizer
  * Path: /games/slots/app.js
- * Supports 1/2/3 active panels, Recitation Jackpot Mode, Custom Lists Mode,
- * collapsible Settings & Live Roster Sidebars synced with window.ArcadeStore.
+ * Supports 1/2/3 active panels, Unique Entries without replacement (ON
+ * by default), vertical result stack with per-entry & bulk Hide vs.
+ * Remove, inline Roster & Custom List editing/deleting, and Spin History.
  * =====================================================================
  */
 
 'use strict';
 
-const SETTINGS_STORAGE_KEY = window.CLASSCADE_STATIC_ARCADE
+const IS_STATIC_ARCADE = Boolean(window.CLASSCADE_STATIC_ARCADE);
+const SETTINGS_STORAGE_KEY = IS_STATIC_ARCADE
   ? 'classcade_arcade_slots_settings_v1'
   : 'classcade_slots_settings_v1';
+const HISTORY_STORAGE_KEY = IS_STATIC_ARCADE
+  ? 'classcade_arcade_slots_history_v1'
+  : 'classcade_slots_history_v1';
+const MAX_HISTORY_ITEMS = 20;
 
 // Default configurable arrays for Custom Lists Mode (Panels 2 and 3)
 const DEFAULT_TOPICS = ['Beverages', 'Knives', 'Plating', 'Sanitation', 'Appetizers'];
@@ -19,6 +25,7 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
 (function () {
   // ── DOM References ──
+  const toastContainer = document.getElementById('slotsToastContainer');
   const reelsContainer = document.getElementById('reels-container');
   const reelsPayline = document.getElementById('reelsPayline');
   const confettiCanvas = document.getElementById('confetti-canvas');
@@ -36,6 +43,9 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
   const spinBtn = document.getElementById('spinBtn');
   const spinStatusHint = document.getElementById('spinStatusHint');
+  const insufficientPoolNotice = document.getElementById('insufficientPoolNotice');
+  const insufficientPoolText = document.getElementById('insufficientPoolText');
+  const noticeUnhideAllBtn = document.getElementById('noticeUnhideAllBtn');
   const activeSectionNameEl = document.getElementById('activeSectionName');
   const activeReadyCountEl = document.getElementById('activeReadyCount');
   const activeModeBadgeEl = document.getElementById('activeModeBadge');
@@ -49,23 +59,57 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
   const closeRosterBtn = document.getElementById('closeRosterBtn');
   const rosterSidebar = document.getElementById('rosterSidebar');
 
+  const toggleHistoryBtn = document.getElementById('toggleHistoryBtn');
+  const historyCountBadge = document.getElementById('historyCountBadge');
+  const closeHistoryBtn = document.getElementById('closeHistoryBtn');
+  const historyDrawer = document.getElementById('historyDrawer');
+  const historyDrawerSubtitle = document.getElementById('historyDrawerSubtitle');
+  const historyListEl = document.getElementById('historyList');
+  const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
   // Settings Controls
   const panelCountButtons = document.querySelectorAll('.seg-btn[data-panels]');
+  const uniqueEntriesToggle = document.getElementById('uniqueEntriesToggle');
   const modeJackpotBtn = document.getElementById('modeJackpotBtn');
   const modeCustomBtn = document.getElementById('modeCustomBtn');
   const spinDurationInput = document.getElementById('spinDurationInput');
   const spinDurationValue = document.getElementById('spinDurationValue');
   const customPanelsConfig = document.getElementById('customPanelsConfig');
   const panelConfigCards = document.querySelectorAll('.panel-config-card[data-panel-config]');
+  const panelLabelInputs = [
+    document.getElementById('panelLabel1'),
+    document.getElementById('panelLabel2'),
+    document.getElementById('panelLabel3')
+  ];
   const panelSourceSelects = [
     document.getElementById('panelSource1'),
     document.getElementById('panelSource2'),
     document.getElementById('panelSource3')
   ];
+  const customPanelEditors = [
+    document.getElementById('customPanelEditor1'),
+    document.getElementById('customPanelEditor2'),
+    document.getElementById('customPanelEditor3')
+  ];
   const panelListTextareas = [
     document.getElementById('panelList1'),
     document.getElementById('panelList2'),
     document.getElementById('panelList3')
+  ];
+  const customItemsCountEls = [
+    document.getElementById('customItemsCount1'),
+    document.getElementById('customItemsCount2'),
+    document.getElementById('customItemsCount3')
+  ];
+  const customUnhideBtns = [
+    document.getElementById('customUnhideBtn1'),
+    document.getElementById('customUnhideBtn2'),
+    document.getElementById('customUnhideBtn3')
+  ];
+  const customItemsListEls = [
+    document.getElementById('customItemsList1'),
+    document.getElementById('customItemsList2'),
+    document.getElementById('customItemsList3')
   ];
 
   // Roster Sidebar Controls
@@ -88,10 +132,12 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
   // Result Modal
   const resultModal = document.getElementById('resultModal');
+  const resultModeBadge = document.getElementById('resultModeBadge');
   const resultModalTitle = document.getElementById('resultModalTitle');
-  const resultAnnouncementText = document.getElementById('resultAnnouncementText');
-  const removeStudentBtn = document.getElementById('removeStudentBtn');
-  const spinAgainBtn = document.getElementById('spinAgainBtn');
+  const resultEntriesList = document.getElementById('resultEntriesList');
+  const hideAllResultBtn = document.getElementById('hideAllResultBtn');
+  const removeAllResultBtn = document.getElementById('removeAllResultBtn');
+  const keepCloseResultBtn = document.getElementById('keepCloseResultBtn');
 
   // Tank Modals
   const addTankModal = document.getElementById('addTankModal');
@@ -140,11 +186,11 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
         try {
           el.pause();
         } catch {
-          // ignore pause errors
+          // ignore
         }
       });
     } catch {
-      // ignore DOM query errors
+      // ignore
     }
   }
 
@@ -178,15 +224,21 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     syncAudioEngineGate();
   }
 
-  // Enforce initial dormant gate immediately on boot
   syncAudioEngineGate();
 
   // ── State ──
   let settings = loadSettings();
+  let historyStore = loadHistoryStore();
   let isSpinning = false;
   let modalTimerId = null;
   let itemHeight = 140;
-  let lastPickedStudent = null;
+  let currentResultEntries = []; // [{ panelIdx, badge, name, source, status: 'kept'|'hidden'|'removed' }]
+  let currentResultHistoryId = null;
+  let editingStudentKey = null;
+  let pendingRemoveKey = null;
+  let pendingRemoveTimer = null;
+  const hiddenCustomByPanel = [new Set(), new Set(), new Set()];
+  const editingCustomItem = [null, null, null]; // index or null per panel
   let confettiParticles = [];
   let confettiAnimId = null;
   const fontFitCache = new Map();
@@ -197,30 +249,53 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     ['Ready', 'Student 3', 'Spin!']
   ];
 
-  // Crisp Eye & Eye-Off SVG icons for attendance toggling
-  const EYE_OPEN_SVG = `
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-      <circle cx="12" cy="12" r="3"></circle>
-    </svg>`;
+  // ── Toast Helper (Supports Undo Action in Static Mode) ──
+  function showToast(message, options = {}) {
+    if (!toastContainer) return;
+    const toast = document.createElement('div');
+    toast.className = 'slots-toast';
 
-  const EYE_OFF_SVG = `
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
-      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
-      <line x1="1" y1="1" x2="23" y2="23"></line>
-    </svg>`;
+    const span = document.createElement('span');
+    span.textContent = message;
+    toast.appendChild(span);
+
+    let removed = false;
+    const dismiss = () => {
+      if (removed) return;
+      removed = true;
+      toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(6px)';
+      setTimeout(() => toast.remove(), 220);
+    };
+
+    if (options && typeof options.onUndo === 'function') {
+      const undoBtn = document.createElement('button');
+      undoBtn.type = 'button';
+      undoBtn.className = 'slots-toast-undo';
+      undoBtn.textContent = 'Undo';
+      undoBtn.addEventListener('click', () => {
+        options.onUndo();
+        dismiss();
+      });
+      toast.appendChild(undoBtn);
+    }
+
+    toastContainer.appendChild(toast);
+    setTimeout(dismiss, options && options.onUndo ? 5200 : 2800);
+  }
 
   // ── Settings Persistence ──
   function getDefaultSettings() {
     return {
       panelCount: 3,
-      mode: 'jackpot', // 'jackpot' | 'custom'
-      spinDuration: 4, // seconds (1..10)
+      mode: 'jackpot', // 'jackpot' (Roster Mode) | 'custom' (Custom Lists Mode)
+      uniqueEntries: true,
+      spinDuration: 4,
       panels: [
-        { source: 'roster', customText: DEFAULT_TOPICS.join('\n') },
-        { source: 'custom', customText: DEFAULT_TOPICS.join('\n') },
-        { source: 'custom', customText: DEFAULT_ACTIONS.join('\n') }
+        { label: 'Panel 1', source: 'roster', customText: DEFAULT_TOPICS.join('\n') },
+        { label: 'Panel 2', source: 'custom', customText: DEFAULT_TOPICS.join('\n') },
+        { label: 'Panel 3', source: 'custom', customText: DEFAULT_ACTIONS.join('\n') }
       ]
     };
   }
@@ -233,18 +308,25 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       const parsed = JSON.parse(raw);
       const panelCount = [1, 2, 3].includes(parsed.panelCount) ? parsed.panelCount : 3;
       const mode = parsed.mode === 'custom' ? 'custom' : 'jackpot';
+      const uniqueEntries = typeof parsed.uniqueEntries === 'boolean' ? parsed.uniqueEntries : true;
       const rawDuration = Number(parsed.spinDuration);
       const spinDuration = Number.isFinite(rawDuration)
         ? Math.min(10, Math.max(1, Math.round(rawDuration)))
         : defaults.spinDuration;
-      const panels = [0, 1, 2].map(idx => {
+      const panels = [0, 1, 2].map((idx) => {
         const savedPanel = parsed.panels && parsed.panels[idx];
-        return {
-          source: savedPanel && savedPanel.source === 'custom' ? 'custom' : (savedPanel && savedPanel.source === 'roster' ? 'roster' : defaults.panels[idx].source),
-          customText: savedPanel && typeof savedPanel.customText === 'string' ? savedPanel.customText : defaults.panels[idx].customText
-        };
+        const label = savedPanel && typeof savedPanel.label === 'string' && savedPanel.label.trim()
+          ? savedPanel.label.trim()
+          : defaults.panels[idx].label;
+        const source = savedPanel && savedPanel.source === 'custom'
+          ? 'custom'
+          : (savedPanel && savedPanel.source === 'roster' ? 'roster' : defaults.panels[idx].source);
+        const customText = savedPanel && typeof savedPanel.customText === 'string'
+          ? savedPanel.customText
+          : defaults.panels[idx].customText;
+        return { label, source, customText };
       });
-      return { panelCount, mode, spinDuration, panels };
+      return { panelCount, mode, uniqueEntries, spinDuration, panels };
     } catch (_) {
       return defaults;
     }
@@ -258,44 +340,379 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     }
   }
 
-  // ── ArcadeStore Roster Helpers ──
+  // ── Spin History Persistence (Last 20 Per Section) ──
+  function loadHistoryStore() {
+    try {
+      const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (!raw) return { bySection: {} };
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.bySection && typeof parsed.bySection === 'object') {
+        return parsed;
+      }
+    } catch (_) {
+      // ignore corrupted history
+    }
+    return { bySection: {} };
+  }
+
+  function saveHistoryStore() {
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyStore));
+    } catch (err) {
+      console.warn('[Slots] Failed to save spin history:', err);
+    }
+  }
+
+  function getActiveSectionKey() {
+    return window.ArcadeStore ? window.ArcadeStore.getActiveTankName() : 'Default';
+  }
+
+  function getSectionHistoryBucket(sectionKey) {
+    if (!historyStore.bySection[sectionKey]) {
+      historyStore.bySection[sectionKey] = { nextNumber: 1, items: [] };
+    }
+    const bucket = historyStore.bySection[sectionKey];
+    if (!Array.isArray(bucket.items)) bucket.items = [];
+    if (typeof bucket.nextNumber !== 'number' || bucket.nextNumber < 1) {
+      bucket.nextNumber = bucket.items.length + 1;
+    }
+    return bucket;
+  }
+
+  function formatSpinTimestamp(dateObj = new Date()) {
+    try {
+      return dateObj.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    } catch {
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+  }
+
+  function recordSpinInHistory(resultEntries) {
+    const sectionKey = getActiveSectionKey();
+    const bucket = getSectionHistoryBucket(sectionKey);
+    const id = `spin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const record = {
+      id,
+      spinNumber: bucket.nextNumber,
+      timestamp: formatSpinTimestamp(new Date()),
+      panelCount: settings.panelCount,
+      mode: settings.mode,
+      entries: resultEntries.map((e) => ({
+        panelIdx: e.panelIdx,
+        badge: e.badge,
+        name: e.name,
+        source: e.source,
+        status: e.status || 'kept'
+      }))
+    };
+    bucket.nextNumber += 1;
+    bucket.items.unshift(record);
+    if (bucket.items.length > MAX_HISTORY_ITEMS) {
+      bucket.items.length = MAX_HISTORY_ITEMS;
+    }
+    saveHistoryStore();
+    renderHistoryDrawer();
+    return id;
+  }
+
+  function updateHistoryEntryStatus(historyId, entryIndex, nextStatus) {
+    if (!historyId) return;
+    const sectionKey = getActiveSectionKey();
+    const bucket = getSectionHistoryBucket(sectionKey);
+    const record = bucket.items.find((r) => r.id === historyId);
+    if (!record || !Array.isArray(record.entries) || !record.entries[entryIndex]) return;
+    record.entries[entryIndex].status = nextStatus;
+    saveHistoryStore();
+    renderHistoryDrawer();
+  }
+
+  function renderHistoryDrawer() {
+    const sectionKey = getActiveSectionKey();
+    const bucket = getSectionHistoryBucket(sectionKey);
+    const count = bucket.items.length;
+
+    if (historyCountBadge) {
+      historyCountBadge.textContent = count > 0 ? ` (${count})` : '';
+    }
+    if (historyDrawerSubtitle) {
+      historyDrawerSubtitle.textContent = `Last ${MAX_HISTORY_ITEMS} spins for ${sectionKey}`;
+    }
+    if (clearHistoryBtn) {
+      clearHistoryBtn.disabled = count === 0;
+    }
+    if (!historyListEl) return;
+
+    historyListEl.innerHTML = '';
+    if (count === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'history-empty';
+      empty.textContent = 'No spins recorded yet.';
+      historyListEl.appendChild(empty);
+      return;
+    }
+
+    bucket.items.forEach((rec) => {
+      const card = document.createElement('div');
+      card.className = 'history-card';
+
+      const head = document.createElement('div');
+      head.className = 'history-card-head';
+
+      const meta = document.createElement('div');
+      meta.className = 'history-spin-meta';
+      const numSpan = document.createElement('span');
+      numSpan.className = 'history-spin-num';
+      numSpan.textContent = `#${rec.spinNumber}`;
+      const timeSpan = document.createElement('span');
+      timeSpan.textContent = rec.timestamp || '';
+      meta.appendChild(numSpan);
+      meta.appendChild(timeSpan);
+
+      const modeBadge = document.createElement('span');
+      modeBadge.className = 'history-mode-badge';
+      modeBadge.textContent = `${rec.panelCount} Panel${rec.panelCount === 1 ? '' : 's'}`;
+
+      head.appendChild(meta);
+      head.appendChild(modeBadge);
+      card.appendChild(head);
+
+      const entriesWrap = document.createElement('div');
+      entriesWrap.className = 'history-entries';
+
+      (rec.entries || []).forEach((entry, idx) => {
+        const line = document.createElement('div');
+        line.className = 'history-entry-line';
+
+        const left = document.createElement('div');
+        left.className = 'history-entry-left';
+
+        if ((rec.entries || []).length > 1) {
+          const b = document.createElement('span');
+          b.className = 'history-entry-badge';
+          b.textContent = entry.badge || String(idx + 1);
+          left.appendChild(b);
+        }
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'history-entry-name';
+        nameSpan.textContent = entry.name;
+        nameSpan.title = entry.name;
+        left.appendChild(nameSpan);
+        line.appendChild(left);
+
+        if (entry.status === 'hidden' || entry.status === 'removed') {
+          const tag = document.createElement('span');
+          tag.className = `history-status-tag ${entry.status === 'hidden' ? 'is-hidden' : 'is-removed'}`;
+          tag.textContent = entry.status === 'hidden' ? 'Hidden' : 'Removed';
+          line.appendChild(tag);
+        }
+
+        entriesWrap.appendChild(line);
+      });
+
+      card.appendChild(entriesWrap);
+      historyListEl.appendChild(card);
+    });
+  }
+
+  // ── ArcadeStore Roster & Custom Pool Helpers ──
   function getActiveRosterState() {
     if (!window.ArcadeStore) {
-      return { tankName: 'Default', allStudents: [], presentNames: [] };
+      return { tankName: 'Sample Class', allStudents: [], presentNames: [], hiddenCount: 0 };
     }
     const tankName = window.ArcadeStore.getActiveTankName();
     const rawStudents = window.ArcadeStore.getStudents(tankName);
     const presentStudents = window.ArcadeStore.getPresentStudents(tankName);
-    const absentSet = new Set(window.ArcadeStore.getAbsentStudents(tankName).map(n => n.toLowerCase()));
-    const allStudents = rawStudents.map(s => ({
+    const absentSet = new Set(window.ArcadeStore.getAbsentStudents(tankName).map((n) => n.toLowerCase()));
+    const allStudents = rawStudents.map((s) => ({
       ...s,
       absent: absentSet.has(s.name.toLowerCase())
     }));
-    const presentNames = presentStudents.map(s => s.name);
-    return { tankName, allStudents, presentNames };
+    const presentNames = presentStudents.map((s) => s.name);
+    const hiddenCount = Math.max(0, allStudents.length - presentNames.length);
+    return { tankName, allStudents, presentNames, hiddenCount };
   }
 
   function parseCustomLines(text) {
-    return String(text || '')
-      .split('\n')
-      .map(line => line.trim())
-      .filter(line => line.length > 0);
+    const raw = String(text || '')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < raw.length; i++) {
+      const k = raw[i].toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(raw[i]);
+    }
+    return out;
+  }
+
+  function getVisibleCustomLines(panelIdx) {
+    const all = parseCustomLines(settings.panels[panelIdx].customText);
+    const hiddenSet = hiddenCustomByPanel[panelIdx];
+    return all.filter((item) => !hiddenSet.has(item.toLowerCase()));
+  }
+
+  function getPanelEffectiveSource(panelIdx) {
+    if (settings.mode === 'jackpot') return 'roster';
+    return settings.panels[panelIdx].source === 'custom' ? 'custom' : 'roster';
+  }
+
+  function getPanelBadgeLabel(panelIdx) {
+    if (settings.mode === 'custom') {
+      const customLbl = (settings.panels[panelIdx].label || '').trim();
+      const defaultLbl = `Panel ${panelIdx + 1}`;
+      if (customLbl && customLbl !== defaultLbl) {
+        return customLbl;
+      }
+    }
+    return String(panelIdx + 1);
   }
 
   function getPoolForPanel(panelIdx, presentNames) {
-    if (settings.mode === 'jackpot') {
+    if (getPanelEffectiveSource(panelIdx) === 'roster') {
       return presentNames;
     }
-    const panelCfg = settings.panels[panelIdx];
-    if (panelCfg.source === 'roster') {
-      return presentNames;
+    return getVisibleCustomLines(panelIdx);
+  }
+
+  function hasAnyHiddenEntries() {
+    const { hiddenCount } = getActiveRosterState();
+    if (hiddenCount > 0) return true;
+    for (let i = 0; i < settings.panelCount; i++) {
+      if (getPanelEffectiveSource(i) === 'custom' && hiddenCustomByPanel[i].size > 0) {
+        return true;
+      }
     }
-    return parseCustomLines(panelCfg.customText);
+    return false;
+  }
+
+  function unhideAllEntries() {
+    if (window.ArcadeStore) {
+      const activeName = window.ArcadeStore.getActiveTankName();
+      window.ArcadeStore.setAllPresent(activeName);
+    }
+    hiddenCustomByPanel.forEach((set) => set.clear());
+    renderAllCustomItemsLists();
+    refreshReelsAndStatus();
+  }
+
+  /**
+   * Evaluate active panels and check whether unique sampling across panels
+   * can be satisfied without duplicates.
+   */
+  function evaluateSpinReadiness(presentNames) {
+    const activePools = [];
+    let emptyPanelIdx = -1;
+
+    for (let i = 0; i < settings.panelCount; i++) {
+      const source = getPanelEffectiveSource(i);
+      const pool = getPoolForPanel(i, presentNames);
+      if (pool.length === 0 && emptyPanelIdx < 0) emptyPanelIdx = i;
+      activePools.push({ panelIdx: i, source, pool });
+    }
+
+    if (emptyPanelIdx >= 0) {
+      return {
+        canSpin: false,
+        reason: 'empty',
+        activePools,
+        noticeText: settings.mode === 'jackpot'
+          ? 'No active students available — unhide students or add names in Roster.'
+          : 'Add active items or students to all active panels.'
+      };
+    }
+
+    if (settings.uniqueEntries && settings.panelCount > 1) {
+      // Group panels sharing the same source pool (active roster OR identical custom list)
+      const groups = new Map();
+      activePools.forEach((p) => {
+        const sig = p.source === 'roster'
+          ? 'roster'
+          : 'custom:' + p.pool.map((x) => x.toLowerCase()).sort().join('\u0001');
+        if (!groups.has(sig)) {
+          groups.set(sig, { count: 0, poolSize: p.pool.length, source: p.source });
+        }
+        groups.get(sig).count += 1;
+      });
+
+      for (const grp of groups.values()) {
+        if (grp.count > 1 && grp.poolSize < grp.count) {
+          return {
+            canSpin: false,
+            reason: 'insufficient-unique',
+            activePools,
+            noticeText: `Only ${grp.poolSize} unique entr${grp.poolSize === 1 ? 'y' : 'ies'} left for ${grp.count} panels — unhide entries or switch panels`
+          };
+        }
+      }
+
+      // General check across partially overlapping pools via union count
+      const unionKeys = new Set();
+      activePools.forEach((p) => p.pool.forEach((item) => unionKeys.add(item.toLowerCase())));
+      if (unionKeys.size < settings.panelCount) {
+        return {
+          canSpin: false,
+          reason: 'insufficient-unique',
+          activePools,
+          noticeText: `Only ${unionKeys.size} unique entr${unionKeys.size === 1 ? 'y' : 'ies'} left for ${settings.panelCount} panels — unhide entries or switch panels`
+        };
+      }
+    }
+
+    return {
+      canSpin: true,
+      reason: 'ok',
+      activePools,
+      noticeText: ''
+    };
+  }
+
+  function shuffleCopy(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  /**
+   * Pick one entry per active panel without replacement across panels when
+   * uniqueEntries is enabled. Supports both shared pools (roster / identical
+   * custom lists) and partially overlapping custom pools via backtracking.
+   */
+  function pickDistinctAcrossPanels(activePools) {
+    const n = activePools.length;
+    const shuffled = activePools.map((p) => shuffleCopy(p.pool));
+    const chosen = new Array(n);
+    const used = new Set();
+
+    function backtrack(idx) {
+      if (idx === n) return true;
+      const candidates = shuffled[idx];
+      for (let i = 0; i < candidates.length; i++) {
+        const candidate = candidates[i];
+        const key = candidate.toLowerCase();
+        if (used.has(key)) continue;
+        used.add(key);
+        chosen[idx] = candidate;
+        if (backtrack(idx + 1)) return true;
+        used.delete(key);
+      }
+      return false;
+    }
+
+    return backtrack(0) ? chosen : null;
   }
 
   // ── Layout & Reel Sizing ──
   function syncReelItemHeight() {
-    const firstVisibleCol = reelColumns.find(col => !col.classList.contains('hidden-panel'));
+    const firstVisibleCol = reelColumns.find((col) => !col.classList.contains('hidden-panel'));
     const colHeight = firstVisibleCol ? firstVisibleCol.getBoundingClientRect().height : 0;
     if (colHeight > 0) {
       itemHeight = colHeight / 3;
@@ -309,12 +726,6 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     return 16;
   }
 
-  /**
-   * Dynamically scale a .reel-item's font size down from the panel-count base
-   * (32px / 22px / 16px) to a minimum of 11px so long multi-word names fit
-   * completely inside their strict 1/3 slot box without clipping or overlap.
-   * @param {HTMLElement} element
-   */
   function fitReelItemText(element) {
     if (!element) return;
 
@@ -334,7 +745,6 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       return;
     }
 
-    // Temporarily measure with normal wrapping so whole words shrink to fit before breaking
     element.style.wordBreak = 'normal';
     element.style.overflowWrap = 'normal';
 
@@ -349,10 +759,8 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       element.style.fontSize = `${fontSize}px`;
     }
 
-    // Restore CSS word-break: break-word as a final safety guard at minSize
     element.style.wordBreak = '';
     element.style.overflowWrap = '';
-
     fontFitCache.set(cacheKey, fontSize);
   }
 
@@ -366,7 +774,7 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
   function populateTrack(trackEl, items) {
     const fragment = document.createDocumentFragment();
-    items.forEach(label => {
+    items.forEach((label) => {
       const cell = document.createElement('div');
       cell.className = 'reel-item';
       cell.textContent = label;
@@ -390,6 +798,164 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     return [pool[pool.length - 1], pool[0], pool[1]];
   }
 
+  // ── Custom Panel Items List (Edit / Hide / Remove) ──
+  function renderCustomItemsList(panelIdx) {
+    const listEl = customItemsListEls[panelIdx];
+    const countEl = customItemsCountEls[panelIdx];
+    const unhideBtn = customUnhideBtns[panelIdx];
+    if (!listEl) return;
+
+    const items = parseCustomLines(settings.panels[panelIdx].customText);
+    const hiddenSet = hiddenCustomByPanel[panelIdx];
+    const activeCount = items.filter((it) => !hiddenSet.has(it.toLowerCase())).length;
+
+    if (countEl) {
+      countEl.textContent = `${activeCount} / ${items.length} active`;
+    }
+    if (unhideBtn) {
+      unhideBtn.classList.toggle('hidden', hiddenSet.size === 0);
+    }
+
+    listEl.innerHTML = '';
+    items.forEach((item, idx) => {
+      const li = document.createElement('li');
+      const isHidden = hiddenSet.has(item.toLowerCase());
+      li.className = `custom-item-row${isHidden ? ' is-hidden-item' : ''}`;
+
+      if (editingCustomItem[panelIdx] === idx) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'roster-inline-input';
+        input.value = item;
+        input.maxLength = 80;
+
+        const saveEdit = () => {
+          const nextVal = input.value.replace(/\s+/g, ' ').trim();
+          if (!nextVal) {
+            showToast('Item cannot be blank.');
+            return;
+          }
+          const lowerNext = nextVal.toLowerCase();
+          const duplicate = items.some((other, j) => j !== idx && other.toLowerCase() === lowerNext);
+          if (duplicate) {
+            showToast(`"${nextVal}" is already in this list.`);
+            return;
+          }
+          const wasHidden = hiddenSet.has(item.toLowerCase());
+          if (wasHidden) {
+            hiddenSet.delete(item.toLowerCase());
+            hiddenSet.add(lowerNext);
+          }
+          items[idx] = nextVal;
+          editingCustomItem[panelIdx] = null;
+          settings.panels[panelIdx].customText = items.join('\n');
+          panelListTextareas[panelIdx].value = settings.panels[panelIdx].customText;
+          saveSettings();
+          renderCustomItemsList(panelIdx);
+          refreshReelsAndStatus();
+        };
+
+        const cancelEdit = () => {
+          editingCustomItem[panelIdx] = null;
+          renderCustomItemsList(panelIdx);
+        };
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            saveEdit();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelEdit();
+          }
+        });
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'row-chip-btn is-save-pill';
+        saveBtn.textContent = 'Save';
+        saveBtn.addEventListener('click', saveEdit);
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'row-chip-btn';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.addEventListener('click', cancelEdit);
+
+        li.appendChild(input);
+        li.appendChild(saveBtn);
+        li.appendChild(cancelBtn);
+        listEl.appendChild(li);
+        setTimeout(() => { input.focus(); input.select(); }, 0);
+        return;
+      }
+
+      const span = document.createElement('span');
+      span.className = 'custom-item-text';
+      span.textContent = item;
+      span.title = item;
+
+      const actions = document.createElement('div');
+      actions.className = 'roster-row-actions';
+
+      const visBtn = document.createElement('button');
+      visBtn.type = 'button';
+      visBtn.className = `row-chip-btn ${isHidden ? 'is-hidden-pill' : 'is-active-pill'}`;
+      visBtn.textContent = isHidden ? 'Hidden' : 'Active';
+      visBtn.addEventListener('click', () => {
+        const key = item.toLowerCase();
+        if (hiddenSet.has(key)) hiddenSet.delete(key);
+        else hiddenSet.add(key);
+        renderCustomItemsList(panelIdx);
+        refreshReelsAndStatus();
+      });
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'row-chip-btn';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => {
+        editingCustomItem[panelIdx] = idx;
+        renderCustomItemsList(panelIdx);
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'row-chip-btn is-remove-pill';
+      removeBtn.textContent = 'Remove';
+      removeBtn.addEventListener('click', () => {
+        removeCustomItem(panelIdx, item);
+      });
+
+      actions.appendChild(visBtn);
+      actions.appendChild(editBtn);
+      actions.appendChild(removeBtn);
+
+      li.appendChild(span);
+      li.appendChild(actions);
+      listEl.appendChild(li);
+    });
+  }
+
+  function renderAllCustomItemsLists() {
+    [0, 1, 2].forEach((idx) => renderCustomItemsList(idx));
+  }
+
+  function removeCustomItem(panelIdx, itemName) {
+    const items = parseCustomLines(settings.panels[panelIdx].customText);
+    const key = String(itemName || '').trim().toLowerCase();
+    const next = items.filter((it) => it.toLowerCase() !== key);
+    if (next.length === items.length) return false;
+    hiddenCustomByPanel[panelIdx].delete(key);
+    editingCustomItem[panelIdx] = null;
+    settings.panels[panelIdx].customText = next.join('\n');
+    panelListTextareas[panelIdx].value = settings.panels[panelIdx].customText;
+    saveSettings();
+    renderCustomItemsList(panelIdx);
+    refreshReelsAndStatus();
+    return true;
+  }
+
   // ── UI Sync Functions ──
   function applySettingsToUI() {
     reelsContainer.setAttribute('data-panels', String(settings.panelCount));
@@ -398,16 +964,20 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       col.classList.toggle('hidden-panel', idx >= settings.panelCount);
     });
 
-    panelCountButtons.forEach(btn => {
+    panelCountButtons.forEach((btn) => {
       const count = Number(btn.getAttribute('data-panels'));
       btn.classList.toggle('active', count === settings.panelCount);
     });
+
+    if (uniqueEntriesToggle) {
+      uniqueEntriesToggle.checked = Boolean(settings.uniqueEntries);
+    }
 
     const isJackpot = settings.mode === 'jackpot';
     modeJackpotBtn.classList.toggle('active', isJackpot);
     modeCustomBtn.classList.toggle('active', !isJackpot);
     customPanelsConfig.classList.toggle('hidden', isJackpot);
-    activeModeBadgeEl.textContent = isJackpot ? 'Jackpot Mode' : 'Custom Lists';
+    activeModeBadgeEl.textContent = isJackpot ? 'Roster Mode' : 'Custom Lists';
 
     spinDurationInput.value = String(settings.spinDuration);
     spinDurationValue.textContent = `${settings.spinDuration}s`;
@@ -416,11 +986,16 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       card.classList.toggle('inactive-panel', idx >= settings.panelCount);
     });
 
-    [0, 1, 2].forEach(idx => {
+    [0, 1, 2].forEach((idx) => {
+      if (panelLabelInputs[idx]) panelLabelInputs[idx].value = settings.panels[idx].label;
       panelSourceSelects[idx].value = settings.panels[idx].source;
       panelListTextareas[idx].value = settings.panels[idx].customText;
-      panelListTextareas[idx].classList.toggle('hidden', settings.panels[idx].source !== 'custom');
+      if (customPanelEditors[idx]) {
+        customPanelEditors[idx].classList.toggle('hidden', settings.panels[idx].source !== 'custom');
+      }
     });
+
+    renderAllCustomItemsLists();
   }
 
   function renderTankSelector() {
@@ -429,13 +1004,21 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     const activeName = window.ArcadeStore.getActiveTankName();
 
     tankSelect.innerHTML = '';
-    names.forEach(name => {
+    names.forEach((name) => {
       const opt = document.createElement('option');
       opt.value = name;
-      opt.textContent = `Section ${name}`;
+      opt.textContent = name;
       if (name === activeName) opt.selected = true;
       tankSelect.appendChild(opt);
     });
+  }
+
+  function clearPendingRemoveConfirm() {
+    pendingRemoveKey = null;
+    if (pendingRemoveTimer) {
+      clearTimeout(pendingRemoveTimer);
+      pendingRemoveTimer = null;
+    }
   }
 
   function renderRosterSidebar() {
@@ -445,44 +1028,165 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     rosterPresentBadge.textContent = `${presentNames.length} / ${allStudents.length}`;
 
     renderTankSelector();
+    renderHistoryDrawer();
     studentListEl.innerHTML = '';
 
     if (allStudents.length === 0) {
       const emptyLi = document.createElement('li');
-      emptyLi.style.cssText = 'text-align:center; padding:18px 10px; color:var(--text-muted); font-size:0.86rem;';
-      emptyLi.textContent = 'No students in this section yet. Add one above!';
+      emptyLi.style.cssText = 'text-align:center; padding:18px 10px; color:var(--text-muted); font-size:0.84rem;';
+      emptyLi.textContent = 'No students in this section yet. Add or paste names above.';
       studentListEl.appendChild(emptyLi);
       return;
     }
 
-    allStudents.forEach(student => {
+    allStudents.forEach((student) => {
+      const rowKey = student.id || student.name;
       const li = document.createElement('li');
       li.className = 'roster-student-item' + (student.absent ? ' absent' : '');
 
       const dot = document.createElement('span');
       dot.className = 'roster-student-dot';
       dot.style.backgroundColor = `hsl(${student.hue}, 78%, 54%)`;
+      li.appendChild(dot);
+
+      if (editingStudentKey === rowKey) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'roster-inline-input';
+        input.value = student.name;
+        input.maxLength = 80;
+        input.setAttribute('aria-label', `Edit name for ${student.name}`);
+
+        const saveRename = () => {
+          if (!window.ArcadeStore) return;
+          const res = window.ArcadeStore.renameStudent(tankName, rowKey, input.value);
+          if (!res || !res.ok) {
+            showSlotsPasteStatus((res && res.error) || 'Could not rename student.');
+            input.focus();
+            return;
+          }
+          editingStudentKey = null;
+          showSlotsPasteStatus(`Renamed to "${res.student.name}".`);
+        };
+
+        const cancelRename = () => {
+          editingStudentKey = null;
+          renderRosterSidebar();
+        };
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            saveRename();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelRename();
+          }
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'roster-row-actions';
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'row-chip-btn is-save-pill';
+        saveBtn.textContent = 'Save';
+        saveBtn.addEventListener('click', saveRename);
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'row-chip-btn';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.addEventListener('click', cancelRename);
+
+        actions.appendChild(saveBtn);
+        actions.appendChild(cancelBtn);
+        li.appendChild(input);
+        li.appendChild(actions);
+        studentListEl.appendChild(li);
+        setTimeout(() => { input.focus(); input.select(); }, 0);
+        return;
+      }
 
       const nameSpan = document.createElement('span');
       nameSpan.className = 'roster-student-name';
       nameSpan.textContent = student.name;
+      nameSpan.title = student.name;
 
-      const eyeBtn = document.createElement('button');
-      eyeBtn.type = 'button';
-      eyeBtn.className = 'eye-toggle-btn';
-      eyeBtn.title = student.absent ? 'Mark present (include in reels)' : 'Mark absent (hide from reels)';
-      eyeBtn.setAttribute('aria-label', `${eyeBtn.title} for ${student.name}`);
-      eyeBtn.innerHTML = student.absent ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      const actions = document.createElement('div');
+      actions.className = 'roster-row-actions';
 
-      eyeBtn.addEventListener('click', () => {
+      // 1. Visibility / Hide Toggle Pill (Active / Hidden)
+      const visBtn = document.createElement('button');
+      visBtn.type = 'button';
+      visBtn.className = `row-chip-btn ${student.absent ? 'is-hidden-pill' : 'is-active-pill'}`;
+      visBtn.textContent = student.absent ? 'Hidden' : 'Active';
+      visBtn.title = student.absent ? 'Unhide student for upcoming spins' : 'Hide student from upcoming spins';
+      visBtn.setAttribute('aria-pressed', String(!student.absent));
+      visBtn.addEventListener('click', () => {
+        clearPendingRemoveConfirm();
         if (window.ArcadeStore) {
           window.ArcadeStore.toggleStudentAttendance(tankName, student.name);
         }
       });
 
-      li.appendChild(dot);
+      // 2. Edit Button
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'row-chip-btn';
+      editBtn.textContent = 'Edit';
+      editBtn.setAttribute('aria-label', `Edit ${student.name}`);
+      editBtn.addEventListener('click', () => {
+        clearPendingRemoveConfirm();
+        editingStudentKey = rowKey;
+        renderRosterSidebar();
+      });
+
+      // 3. Remove Button (Local: inline Confirm?; Static Arcade: immediate + Undo toast)
+      const isConfirming = !IS_STATIC_ARCADE && pendingRemoveKey === rowKey;
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = `row-chip-btn ${isConfirming ? 'is-confirm-pill' : 'is-remove-pill'}`;
+      removeBtn.textContent = isConfirming ? 'Confirm?' : 'Remove';
+      removeBtn.setAttribute('aria-label', isConfirming ? `Confirm remove ${student.name}` : `Remove ${student.name}`);
+      removeBtn.addEventListener('click', () => {
+        if (!window.ArcadeStore) return;
+        if (IS_STATIC_ARCADE) {
+          const removedName = student.name;
+          const wasAbsent = Boolean(student.absent);
+          const ok = window.ArcadeStore.removeStudent(tankName, rowKey);
+          if (ok) {
+            showToast(`Removed "${removedName}".`, {
+              onUndo: () => {
+                window.ArcadeStore.addStudents(tankName, [removedName]);
+                if (wasAbsent) window.ArcadeStore.setAbsent(tankName, removedName, true);
+              }
+            });
+          }
+          return;
+        }
+
+        if (pendingRemoveKey === rowKey) {
+          clearPendingRemoveConfirm();
+          window.ArcadeStore.removeStudent(tankName, rowKey);
+          showSlotsPasteStatus(`Removed "${student.name}" from ${tankName}.`);
+        } else {
+          clearPendingRemoveConfirm();
+          pendingRemoveKey = rowKey;
+          pendingRemoveTimer = setTimeout(() => {
+            pendingRemoveKey = null;
+            renderRosterSidebar();
+          }, 4200);
+          renderRosterSidebar();
+        }
+      });
+
+      actions.appendChild(visBtn);
+      actions.appendChild(editBtn);
+      actions.appendChild(removeBtn);
+
       li.appendChild(nameSpan);
-      li.appendChild(eyeBtn);
+      li.appendChild(actions);
       studentListEl.appendChild(li);
     });
   }
@@ -495,11 +1199,11 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
     syncReelItemHeight();
 
-    let hasEmptyActivePool = false;
+    const readiness = evaluateSpinReadiness(presentNames);
+
     for (let i = 0; i < settings.panelCount; i++) {
-      const pool = getPoolForPanel(i, presentNames);
-      if (pool.length === 0) hasEmptyActivePool = true;
-      const fallback = settings.mode === 'jackpot' || settings.panels[i].source === 'roster'
+      const pool = readiness.activePools[i].pool;
+      const fallback = getPanelEffectiveSource(i) === 'roster'
         ? 'No Students'
         : `Empty Panel ${i + 1}`;
       currentSlices[i] = getRestingSlice(pool, fallback);
@@ -509,16 +1213,28 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       populateTrack(reelTracks[i], currentSlices[i]);
     }
 
-    if (hasEmptyActivePool) {
+    if (!readiness.canSpin) {
       spinBtn.disabled = true;
-      spinStatusHint.textContent = settings.mode === 'jackpot'
-        ? 'No present students available — toggle attendance in Roster'
-        : 'Add items or present students to all active panels';
+      if (readiness.reason === 'insufficient-unique' && insufficientPoolNotice && insufficientPoolText) {
+        spinStatusHint.classList.add('hidden');
+        insufficientPoolText.textContent = readiness.noticeText;
+        if (noticeUnhideAllBtn) {
+          noticeUnhideAllBtn.classList.toggle('hidden', !hasAnyHiddenEntries());
+        }
+        insufficientPoolNotice.classList.remove('hidden');
+      } else {
+        if (insufficientPoolNotice) insufficientPoolNotice.classList.add('hidden');
+        spinStatusHint.classList.remove('hidden');
+        spinStatusHint.textContent = readiness.noticeText;
+      }
     } else {
       spinBtn.disabled = false;
+      if (insufficientPoolNotice) insufficientPoolNotice.classList.add('hidden');
+      spinStatusHint.classList.remove('hidden');
+      const uniqueTag = settings.panelCount > 1 && settings.uniqueEntries ? ' • Unique' : '';
       spinStatusHint.textContent = settings.mode === 'jackpot'
-        ? `${presentNames.length} present students ready • ${settings.panelCount}-panel Jackpot`
-        : `Custom Lists Mode • ${settings.panelCount} active panel${settings.panelCount > 1 ? 's' : ''}`;
+        ? `${presentNames.length} ready • ${settings.panelCount} Panel${settings.panelCount > 1 ? 's' : ''}${uniqueTag}`
+        : `Custom Lists • ${settings.panelCount} Panel${settings.panelCount > 1 ? 's' : ''}${uniqueTag}`;
     }
   }
 
@@ -532,15 +1248,11 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     const poolSize = pool.length;
 
     while (items.length < minItems) {
-      const batch = [...pool];
-      for (let i = batch.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [batch[i], batch[j]] = [batch[j], batch[i]];
-      }
+      const batch = shuffleCopy(pool);
       items.push(...batch);
     }
 
-    const otherItems = pool.filter(entry => entry !== chosenItem);
+    const otherItems = pool.filter((entry) => entry !== chosenItem);
     const aboveItem = poolSize > 1 && otherItems.length > 0 ? pickRandom(otherItems) : chosenItem;
     const belowItem = poolSize > 1 && otherItems.length > 0 ? pickRandom(otherItems) : chosenItem;
 
@@ -555,7 +1267,7 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
   }
 
   function animateReel(trackEl, trackItems, targetIndex, durationMs, reelIndex) {
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       trackEl.style.transition = 'none';
       trackEl.style.transform = 'translateY(0px)';
       populateTrack(trackEl, trackItems);
@@ -599,14 +1311,29 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     }
 
     const { presentNames } = getActiveRosterState();
-    const activePools = [];
-    for (let i = 0; i < settings.panelCount; i++) {
-      const pool = getPoolForPanel(i, presentNames);
-      if (pool.length === 0) {
-        refreshReelsAndStatus();
+    const readiness = evaluateSpinReadiness(presentNames);
+    if (!readiness.canSpin) {
+      refreshReelsAndStatus();
+      return;
+    }
+
+    // Determine winning items across active panels
+    let chosenItems = null;
+    if (settings.uniqueEntries && settings.panelCount > 1) {
+      chosenItems = pickDistinctAcrossPanels(readiness.activePools);
+      if (!chosenItems) {
+        if (insufficientPoolNotice && insufficientPoolText) {
+          spinStatusHint.classList.add('hidden');
+          insufficientPoolText.textContent = `Not enough unique entries for ${settings.panelCount} panels — unhide entries or switch panels`;
+          if (noticeUnhideAllBtn) {
+            noticeUnhideAllBtn.classList.toggle('hidden', !hasAnyHiddenEntries());
+          }
+          insufficientPoolNotice.classList.remove('hidden');
+        }
         return;
       }
-      activePools.push(pool);
+    } else {
+      chosenItems = readiness.activePools.map((p) => pickRandom(p.pool));
     }
 
     clearTimeout(modalTimerId);
@@ -616,29 +1343,11 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
     isSpinning = true;
     spinBtn.disabled = true;
+    if (insufficientPoolNotice) insufficientPoolNotice.classList.add('hidden');
+    spinStatusHint.classList.remove('hidden');
     spinStatusHint.textContent = 'Spinning...';
     notifyParentGameEvent('classcade:game-status', { game: 'slots', status: 'spinning', studentName: '' });
 
-    // Determine winning items
-    let chosenItems = [];
-    lastPickedStudent = null;
-
-    if (settings.mode === 'jackpot') {
-      // Pick ONE winning student first; all active panels land on that exact same name
-      const winningStudent = pickRandom(presentNames);
-      lastPickedStudent = winningStudent;
-      chosenItems = activePools.map(() => winningStudent);
-    } else {
-      chosenItems = activePools.map((pool, idx) => {
-        const picked = pickRandom(pool);
-        if (settings.panels[idx].source === 'roster' && !lastPickedStudent) {
-          lastPickedStudent = picked;
-        }
-        return picked;
-      });
-    }
-
-    // Compute staggered stop durations ending at the full configured Spin Duration
     const totalMs = settings.spinDuration * 1000;
     let durations;
     if (settings.panelCount === 1) {
@@ -652,35 +1361,41 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       durations = [d1, Math.min(d2, totalMs - 150), totalMs];
     }
 
+    const resultEntries = chosenItems.map((name, idx) => ({
+      panelIdx: idx,
+      badge: getPanelBadgeLabel(idx),
+      name,
+      source: readiness.activePools[idx].source,
+      status: 'kept'
+    }));
+
     const spinPromises = [];
     for (let i = 0; i < settings.panelCount; i++) {
       const minItems = Math.max(18, Math.round((durations[i] / 1000) * 14));
-      const trackData = buildSpinTrackItems(activePools[i], currentSlices[i], chosenItems[i], minItems);
+      const trackData = buildSpinTrackItems(readiness.activePools[i].pool, currentSlices[i], chosenItems[i], minItems);
       currentSlices[i] = trackData.finalSlice;
       spinPromises.push(animateReel(reelTracks[i], trackData.items, trackData.targetIndex, durations[i], i));
     }
 
     Promise.all(spinPromises).then(() => {
-      if (settings.mode === 'jackpot') {
-        spinStatusHint.textContent = `Winner: ${chosenItems[0]}`;
-      } else {
-        spinStatusHint.textContent = chosenItems.join(' • ');
-      }
+      spinStatusHint.textContent = chosenItems.length === 1
+        ? `Selected: ${chosenItems[0]}`
+        : `Selected ${chosenItems.length} entries`;
 
-      const pickedName = settings.mode === 'jackpot'
-        ? chosenItems[0]
-        : (lastPickedStudent || chosenItems.join(' • '));
+      const firstRosterPick = resultEntries.find((e) => e.source === 'roster');
+      const pickedLabel = firstRosterPick ? firstRosterPick.name : chosenItems.join(', ');
       notifyParentGameEvent('classcade:game-status', {
         game: 'slots',
         status: 'stopped',
-        studentName: pickedName
+        studentName: pickedLabel
       });
       notifyParentGameEvent('classcade:picked-student', {
         game: 'slots',
-        studentName: pickedName
+        studentName: pickedLabel
       });
 
-      // Pulse winning payline right before modal pops open
+      const historyId = recordSpinInHistory(resultEntries);
+
       if (reelsPayline) {
         reelsPayline.classList.remove('win-pulse');
         void reelsPayline.offsetWidth;
@@ -689,19 +1404,20 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
       modalTimerId = setTimeout(() => {
         isSpinning = false;
-        spinBtn.disabled = false;
         if (reelsPayline) reelsPayline.classList.remove('win-pulse');
         if (pendingRosterRefresh) {
           pendingRosterRefresh = false;
           refreshReelsAndStatus();
+        } else {
+          refreshReelsAndStatus();
         }
-        showResultModal(chosenItems);
-      }, 650);
+        showResultModal(resultEntries, historyId);
+      }, 600);
     });
   }
 
   // ── Full-Screen Confetti Particle System ──
-  const CONFETTI_COLORS = ['#f59e0b', '#ef4444', '#2563eb', '#10b981', '#fb7185'];
+  const CONFETTI_COLORS = ['#0C459B', '#1C8BE3', '#8DC4F0', '#f59e0b', '#10b981'];
 
   function resizeConfettiCanvas() {
     if (!confettiCanvas) return;
@@ -721,7 +1437,7 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     const width = window.innerWidth;
     confettiParticles = [];
 
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 110; i++) {
       confettiParticles.push({
         x: Math.random() * width,
         y: -15 - Math.random() * 180,
@@ -750,13 +1466,11 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     confettiCtx.clearRect(0, 0, w, h);
 
     let activeCount = 0;
-
     for (let i = 0; i < confettiParticles.length; i++) {
       const p = confettiParticles[i];
       p.flutterPhase += 0.05;
       p.tiltAngle += p.tiltSpeed;
       p.rotation += p.rotSpeed;
-
       p.vy = Math.min(p.vy + p.gravity, 9.5);
       p.x += p.vx + Math.sin(p.flutterPhase) * p.flutterAmp;
       p.y += p.vy;
@@ -764,7 +1478,6 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       if (p.y <= h + 30) {
         activeCount++;
         const scaleY = Math.cos(p.tiltAngle);
-
         confettiCtx.save();
         confettiCtx.translate(p.x, p.y);
         confettiCtx.rotate(p.rotation);
@@ -800,25 +1513,129 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     }
   }
 
-  // ── Result Modal ──
-  function showResultModal(chosenItems) {
-    resultModalTitle.textContent = 'Spin Result';
+  // ── Vertical Result Modal & Hide vs. Remove Actions ──
+  function applyEntryAction(entryIdx, action) {
+    const entry = currentResultEntries[entryIdx];
+    if (!entry || entry.status !== 'kept') return;
 
-    if (settings.mode === 'jackpot') {
-      resultAnnouncementText.textContent = chosenItems[0];
-    } else {
-      resultAnnouncementText.textContent = chosenItems.join('  •  ');
+    const activeTankName = getActiveSectionKey();
+
+    if (action === 'hide') {
+      if (entry.source === 'roster') {
+        if (window.ArcadeStore) {
+          window.ArcadeStore.setAbsent(activeTankName, entry.name, true);
+        }
+      } else {
+        hiddenCustomByPanel[entry.panelIdx].add(entry.name.toLowerCase());
+        renderCustomItemsList(entry.panelIdx);
+        refreshReelsAndStatus();
+      }
+      entry.status = 'hidden';
+      updateHistoryEntryStatus(currentResultHistoryId, entryIdx, 'hidden');
+    } else if (action === 'remove') {
+      if (entry.source === 'roster') {
+        if (window.ArcadeStore) {
+          window.ArcadeStore.removeStudent(activeTankName, entry.name);
+        }
+      } else {
+        removeCustomItem(entry.panelIdx, entry.name);
+      }
+      entry.status = 'removed';
+      updateHistoryEntryStatus(currentResultHistoryId, entryIdx, 'removed');
     }
 
-    // Show Remove Student button whenever a student from the active roster was picked
-    removeStudentBtn.classList.toggle('hidden', !lastPickedStudent);
+    renderResultEntries();
+  }
+
+  function renderResultEntries() {
+    if (!resultEntriesList) return;
+    const isSingle = currentResultEntries.length === 1;
+
+    if (resultModeBadge) {
+      resultModeBadge.textContent = isSingle
+        ? '1 Panel'
+        : `${currentResultEntries.length} Panels`;
+    }
+    if (resultModalTitle) {
+      resultModalTitle.textContent = isSingle ? 'Spin Result' : 'Spin Results';
+    }
+
+    resultEntriesList.innerHTML = '';
+
+    currentResultEntries.forEach((entry, idx) => {
+      const row = document.createElement('div');
+      row.className = 'result-entry-row'
+        + (isSingle ? ' is-single-panel' : '')
+        + (entry.status === 'hidden' ? ' is-hidden-entry' : '')
+        + (entry.status === 'removed' ? ' is-removed-entry' : '');
+
+      const main = document.createElement('div');
+      main.className = 'result-entry-main';
+
+      if (!isSingle) {
+        const badge = document.createElement('span');
+        badge.className = 'result-entry-badge';
+        badge.textContent = entry.badge;
+        main.appendChild(badge);
+      }
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'result-entry-name';
+      nameEl.textContent = entry.name;
+      main.appendChild(nameEl);
+      row.appendChild(main);
+
+      if (entry.status === 'hidden' || entry.status === 'removed') {
+        const pill = document.createElement('span');
+        pill.className = `result-entry-status-pill ${entry.status === 'hidden' ? 'is-hidden' : 'is-removed'}`;
+        pill.textContent = entry.status === 'hidden' ? 'Hidden' : 'Removed';
+        row.appendChild(pill);
+      } else if (!isSingle) {
+        const actions = document.createElement('div');
+        actions.className = 'result-entry-actions';
+
+        const hideBtn = document.createElement('button');
+        hideBtn.type = 'button';
+        hideBtn.className = 'btn btn-outline-blue result-row-btn';
+        hideBtn.textContent = 'Hide';
+        hideBtn.addEventListener('click', () => applyEntryAction(idx, 'hide'));
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn btn-outline-danger result-row-btn';
+        removeBtn.textContent = 'Remove';
+        removeBtn.addEventListener('click', () => applyEntryAction(idx, 'remove'));
+
+        actions.appendChild(hideBtn);
+        actions.appendChild(removeBtn);
+        row.appendChild(actions);
+      }
+
+      resultEntriesList.appendChild(row);
+    });
+
+    const hasUnresolved = currentResultEntries.some((e) => e.status === 'kept');
+    if (hideAllResultBtn) {
+      hideAllResultBtn.textContent = isSingle ? 'Hide Entry' : 'Hide All';
+      hideAllResultBtn.disabled = !hasUnresolved;
+    }
+    if (removeAllResultBtn) {
+      removeAllResultBtn.textContent = isSingle ? 'Remove Entry' : 'Remove All';
+      removeAllResultBtn.disabled = !hasUnresolved;
+    }
+  }
+
+  function showResultModal(resultEntries, historyId) {
+    currentResultEntries = resultEntries.map((e) => ({ ...e }));
+    currentResultHistoryId = historyId;
+    renderResultEntries();
 
     resultModal.classList.remove('hidden');
     launchConfetti();
     if (canPlayGameAudio() && window.AudioEngine) {
       window.AudioEngine.playJackpotSound();
     }
-    spinAgainBtn.focus();
+    if (keepCloseResultBtn) keepCloseResultBtn.focus();
   }
 
   function closeResultModal() {
@@ -834,17 +1651,31 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     }
   }
 
-  removeStudentBtn.addEventListener('click', () => {
-    if (lastPickedStudent && window.ArcadeStore) {
-      const activeName = window.ArcadeStore.getActiveTankName();
-      window.ArcadeStore.setAbsent(activeName, lastPickedStudent, true);
-    }
-    closeResultModal();
-  });
+  if (hideAllResultBtn) {
+    hideAllResultBtn.addEventListener('click', () => {
+      currentResultEntries.forEach((entry, idx) => {
+        if (entry.status === 'kept') {
+          applyEntryAction(idx, 'hide');
+        }
+      });
+    });
+  }
 
-  spinAgainBtn.addEventListener('click', () => {
-    closeResultModal();
-  });
+  if (removeAllResultBtn) {
+    removeAllResultBtn.addEventListener('click', () => {
+      currentResultEntries.forEach((entry, idx) => {
+        if (entry.status === 'kept') {
+          applyEntryAction(idx, 'remove');
+        }
+      });
+    });
+  }
+
+  if (keepCloseResultBtn) {
+    keepCloseResultBtn.addEventListener('click', () => {
+      closeResultModal();
+    });
+  }
 
   resultModal.addEventListener('click', (event) => {
     if (event.target === resultModal) {
@@ -854,6 +1685,7 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
   // ── Drawer Toggles ──
   function setDrawerOpen(drawerEl, toggleBtn, bodyClass, open) {
+    if (!drawerEl || !toggleBtn) return;
     drawerEl.classList.toggle('hidden', !open);
     toggleBtn.classList.toggle('active', open);
     toggleBtn.setAttribute('aria-expanded', String(open));
@@ -871,6 +1703,9 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
   toggleRosterBtn.addEventListener('click', () => {
     const shouldOpen = rosterSidebar.classList.contains('hidden');
+    if (shouldOpen) {
+      setDrawerOpen(historyDrawer, toggleHistoryBtn, 'history-open', false);
+    }
     setDrawerOpen(rosterSidebar, toggleRosterBtn, 'roster-open', shouldOpen);
   });
 
@@ -878,8 +1713,42 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     setDrawerOpen(rosterSidebar, toggleRosterBtn, 'roster-open', false);
   });
 
+  if (toggleHistoryBtn && historyDrawer) {
+    toggleHistoryBtn.addEventListener('click', () => {
+      const shouldOpen = historyDrawer.classList.contains('hidden');
+      if (shouldOpen) {
+        setDrawerOpen(rosterSidebar, toggleRosterBtn, 'roster-open', false);
+        renderHistoryDrawer();
+      }
+      setDrawerOpen(historyDrawer, toggleHistoryBtn, 'history-open', shouldOpen);
+    });
+  }
+
+  if (closeHistoryBtn && historyDrawer) {
+    closeHistoryBtn.addEventListener('click', () => {
+      setDrawerOpen(historyDrawer, toggleHistoryBtn, 'history-open', false);
+    });
+  }
+
+  if (clearHistoryBtn) {
+    clearHistoryBtn.addEventListener('click', () => {
+      const sectionKey = getActiveSectionKey();
+      historyStore.bySection[sectionKey] = { nextNumber: 1, items: [] };
+      saveHistoryStore();
+      renderHistoryDrawer();
+      showToast('Cleared spin history.');
+    });
+  }
+
+  if (noticeUnhideAllBtn) {
+    noticeUnhideAllBtn.addEventListener('click', () => {
+      unhideAllEntries();
+      showToast('All hidden entries restored.');
+    });
+  }
+
   // ── Settings Interactions ──
-  panelCountButtons.forEach(btn => {
+  panelCountButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       if (isSpinning) return;
       settings.panelCount = Number(btn.getAttribute('data-panels'));
@@ -888,6 +1757,14 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       refreshReelsAndStatus();
     });
   });
+
+  if (uniqueEntriesToggle) {
+    uniqueEntriesToggle.addEventListener('change', () => {
+      settings.uniqueEntries = Boolean(uniqueEntriesToggle.checked);
+      saveSettings();
+      refreshReelsAndStatus();
+    });
+  }
 
   modeJackpotBtn.addEventListener('click', () => {
     if (isSpinning) return;
@@ -912,6 +1789,14 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     saveSettings();
   });
 
+  panelLabelInputs.forEach((inputEl, idx) => {
+    if (!inputEl) return;
+    inputEl.addEventListener('input', () => {
+      settings.panels[idx].label = inputEl.value.trim() || `Panel ${idx + 1}`;
+      saveSettings();
+    });
+  });
+
   panelSourceSelects.forEach((selectEl, idx) => {
     selectEl.addEventListener('change', () => {
       settings.panels[idx].source = selectEl.value;
@@ -925,12 +1810,24 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     textareaEl.addEventListener('input', () => {
       settings.panels[idx].customText = textareaEl.value;
       saveSettings();
+      renderCustomItemsList(idx);
+      refreshReelsAndStatus();
+    });
+  });
+
+  customUnhideBtns.forEach((btn, idx) => {
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      hiddenCustomByPanel[idx].clear();
+      renderCustomItemsList(idx);
       refreshReelsAndStatus();
     });
   });
 
   // ── Roster Sidebar Interactions ──
   tankSelect.addEventListener('change', () => {
+    editingStudentKey = null;
+    clearPendingRemoveConfirm();
     if (window.ArcadeStore) {
       window.ArcadeStore.setActiveTank(tankSelect.value);
     }
@@ -1058,9 +1955,8 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
   }
 
   markAllPresentBtn.addEventListener('click', () => {
-    if (!window.ArcadeStore) return;
-    const activeName = window.ArcadeStore.getActiveTankName();
-    window.ArcadeStore.setAllAbsent(activeName, false);
+    unhideAllEntries();
+    showSlotsPasteStatus('All hidden entries restored.');
   });
 
   // Section CRUD Modals
@@ -1108,7 +2004,7 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     const names = window.ArcadeStore.getTankNames();
     const activeName = window.ArcadeStore.getActiveTankName();
     if (names.length <= 1) {
-      spinStatusHint.textContent = 'Cannot delete the only remaining section';
+      showSlotsPasteStatus('Cannot delete the only remaining section.');
       return;
     }
     deleteTankMessage.textContent = `Delete section "${activeName}" and all its students?`;
@@ -1123,50 +2019,41 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     deleteTankModal.classList.add('hidden');
   });
 
-  [addTankModal, renameTankModal, deleteTankModal].forEach(modal => {
-    modal.addEventListener('click', (event) => {
-      if (event.target === modal) modal.classList.add('hidden');
+  [addTankModal, renameTankModal, deleteTankModal].forEach((modal) => {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.add('hidden');
     });
   });
 
-  // ── Spin & Global Keyboard Shortcuts ──
+  // ── Spin Triggers & Global Shortcuts ──
   spinBtn.addEventListener('click', handleSpin);
 
   document.addEventListener('keydown', (event) => {
-    const anyModalOpen = [resultModal, addTankModal, renameTankModal, deleteTankModal]
-      .some(m => !m.classList.contains('hidden'));
+    const tag = document.activeElement && document.activeElement.tagName;
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 
     if (event.key === 'Escape') {
-      if (!resultModal.classList.contains('hidden')) closeResultModal();
+      closeResultModal();
       addTankModal.classList.add('hidden');
       renameTankModal.classList.add('hidden');
       deleteTankModal.classList.add('hidden');
       return;
     }
 
-    const activeTag = document.activeElement?.tagName;
-    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
-
-    if ((event.key === 'm' || event.key === 'M') && !isTyping) {
-      userMuted = !userMuted;
-      syncAudioEngineGate();
-      return;
-    }
-
-    if ((event.key === ' ' || event.key === 'Enter') &&
-      !anyModalOpen &&
-      !isTyping &&
-      document.activeElement !== spinBtn &&
-      activeTag !== 'A' &&
-      activeTag !== 'BUTTON') {
+    if (event.code === 'Space' && !isTyping) {
       event.preventDefault();
-      handleSpin();
+      if (!resultModal.classList.contains('hidden')) {
+        closeResultModal();
+      } else if (!spinBtn.disabled) {
+        handleSpin();
+      }
     }
   });
 
   window.addEventListener('resize', () => {
     resizeConfettiCanvas();
     syncReelItemHeight();
+    fontFitCache.clear();
     if (!isSpinning) {
       for (let i = 0; i < settings.panelCount; i++) {
         reelTracks[i].style.transition = 'none';
@@ -1180,7 +2067,6 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     }
   });
 
-  // Subscribe to ArcadeStore updates (including cross-tab sync)
   if (window.ArcadeStore) {
     window.ArcadeStore.subscribe(() => {
       refreshReelsAndStatus();
@@ -1199,7 +2085,6 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
   let pendingRosterRefresh = false;
 
-  // Guarded first-interaction audio unlock (strictly dormant while embedded & inactive)
   ['click', 'pointerdown', 'keydown', 'touchstart'].forEach((evt) => {
     document.addEventListener(evt, () => {
       if (!canPlayGameAudio()) return;
@@ -1247,11 +2132,7 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       handleSpin();
     } else if (data.command === 'RESET_POOL') {
       closeResultModal();
-      if (window.ArcadeStore) {
-        const activeName = window.ArcadeStore.getActiveTankName();
-        window.ArcadeStore.setAllPresent(activeName);
-      }
-      refreshReelsAndStatus();
+      unhideAllEntries();
       notifyParentGameEvent('classcade:game-status', { game: 'slots', status: 'ready', studentName: '' });
     } else if (data.command === 'RELOAD_SECTION') {
       refreshReelsAndStatus();
@@ -1262,6 +2143,7 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
   function init() {
     resizeConfettiCanvas();
     applySettingsToUI();
+    renderHistoryDrawer();
     refreshReelsAndStatus();
   }
 

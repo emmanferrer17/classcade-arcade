@@ -607,6 +607,144 @@ body {
   padding: 7px 12px;
 }
 
+/* Interactive Student Rows (Active/Hidden, Edit, Remove) */
+.arcade-roster-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.arcade-roster-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: #FFFFFF;
+  border: 1px solid var(--border-hairline);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.arcade-roster-row:hover {
+  background: var(--surface-subtle);
+  border-color: var(--accent-sky);
+}
+
+.arcade-roster-row.is-hidden-stu {
+  background: #F8FAFC;
+}
+
+.arcade-roster-row.is-hidden-stu .arcade-roster-name {
+  text-decoration: line-through;
+  color: var(--ink-muted);
+}
+
+.arcade-roster-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--deep-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arcade-roster-inline-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  font-size: 0.82rem;
+  font-family: var(--font-family);
+  color: var(--deep-navy);
+  background: #FFFFFF;
+  border: 1.5px solid var(--primary-blue);
+  border-radius: 6px;
+}
+
+.arcade-roster-inline-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(28, 139, 227, 0.2);
+}
+
+.arcade-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.arcade-chip-btn {
+  appearance: none;
+  font-family: var(--font-family);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hairline);
+  background: #FFFFFF;
+  color: var(--deep-navy);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.arcade-chip-btn:hover {
+  background: var(--bg-ice);
+  border-color: var(--accent-sky);
+}
+
+.arcade-chip-btn.is-active-pill {
+  background: var(--bg-ice);
+  border-color: var(--accent-sky);
+  color: var(--deep-navy);
+}
+
+.arcade-chip-btn.is-hidden-pill {
+  background: #F1F5F9;
+  border-color: #CBD5E1;
+  color: var(--ink-muted);
+}
+
+.arcade-chip-btn.is-save-pill {
+  background: var(--primary-blue);
+  border-color: var(--primary-blue);
+  color: #FFFFFF;
+}
+
+.arcade-chip-btn.is-save-pill:hover {
+  background: var(--primary-hover);
+}
+
+.arcade-chip-btn.is-remove-pill {
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+  background: #FFFFFF;
+}
+
+.arcade-chip-btn.is-remove-pill:hover {
+  background: var(--danger-bg);
+}
+
+.arcade-toast-undo {
+  appearance: none;
+  font-family: var(--font-family);
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  margin-left: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--accent-sky);
+  background: var(--primary-blue);
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+.arcade-toast-undo:hover {
+  background: var(--primary-hover);
+}
+
 /* Attendance Panel inside Drawer */
 .arcade-att-head {
   display: flex;

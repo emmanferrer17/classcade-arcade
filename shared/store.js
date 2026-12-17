@@ -1398,13 +1398,101 @@
     }
 
     /**
-     * Remove a student by name or index
-     * @param {string} tankName
-     * @param {string|number} identifier (name or index)
+     * Rename a student inside a section while strictly preserving their stable
+     * student.id, gender, active flag, and visual attributes so local Class Record
+     * grades are never orphaned. Migrates any daily attendance entry cleanly.
+     * @param {string} sectionIdOrName
+     * @param {string} oldNameOrId
+     * @param {string} newName
+     * @returns {{ ok: boolean, error?: string, student?: Object }}
+     */
+    renameStudent(sectionIdOrName, oldNameOrId, newName) {
+      const tankName = this._resolveSectionName(sectionIdOrName || this._activeTank);
+      const list = this._tanks[tankName];
+      if (!list || list.length === 0) {
+        return { ok: false, error: 'Section not found or empty.' };
+      }
+
+      const cleanNew = String(newName || '').replace(/\s+/g, ' ').trim();
+      if (!cleanNew) {
+        return { ok: false, error: 'Student name cannot be blank.' };
+      }
+
+      const lookupRaw = String(oldNameOrId || '').trim();
+      const lookupLower = lookupRaw.toLowerCase();
+      let targetIdx = list.findIndex((s) => s && s.id && s.id === lookupRaw);
+      if (targetIdx < 0) {
+        targetIdx = list.findIndex((s) => s && s.name && s.name.trim().toLowerCase() === lookupLower);
+      }
+      if (targetIdx < 0) {
+        return { ok: false, error: 'Student not found.' };
+      }
+
+      const newLower = cleanNew.toLowerCase();
+      const duplicateIdx = list.findIndex(
+        (s, idx) => idx !== targetIdx && s && s.name && s.name.trim().toLowerCase() === newLower
+      );
+      if (duplicateIdx >= 0) {
+        return { ok: false, error: `"${cleanNew}" is already in this section.` };
+      }
+
+      const target = list[targetIdx];
+      const oldName = target.name;
+      const oldLower = oldName.trim().toLowerCase();
+
+      if (oldName === cleanNew) {
+        return { ok: true, student: { ...target } };
+      }
+
+      target.name = cleanNew;
+
+      // Migrate daily attendance record keys for this student if present
+      const attendance = this._readDailyAttendance();
+      let attChanged = false;
+      if (Array.isArray(attendance.absentBySection[tankName])) {
+        const nextAbsent = attendance.absentBySection[tankName].map((entry) => {
+          if (String(entry || '').trim().toLowerCase() === oldLower) {
+            attChanged = true;
+            return cleanNew;
+          }
+          return entry;
+        });
+        if (attChanged) {
+          attendance.absentBySection[tankName] = nextAbsent;
+        }
+      }
+      if (attendance.statusBySection && attendance.statusBySection[tankName]) {
+        const secMap = attendance.statusBySection[tankName];
+        if (Object.prototype.hasOwnProperty.call(secMap, oldLower)) {
+          secMap[newLower] = secMap[oldLower];
+          if (oldLower !== newLower) delete secMap[oldLower];
+          attChanged = true;
+        }
+      }
+      if (attChanged) {
+        this._writeDailyAttendance(attendance);
+      }
+
+      this._save();
+      this._notify('rename_student', {
+        tankName,
+        oldName,
+        newName: cleanNew,
+        student: { ...target }
+      });
+      this._pushRosterToDiskAsync();
+      return { ok: true, student: { ...target } };
+    }
+
+    /**
+     * Permanently remove a student by name, id, or index, clearing any
+     * daily attendance / hidden status and syncing to /api/data/roster in local mode.
+     * @param {string} sectionIdOrName
+     * @param {string|number} identifier (student.id, student.name, or numeric index)
      * @returns {boolean}
      */
-    removeStudent(tankName, identifier) {
-      const name = tankName || this._activeTank;
+    removeStudent(sectionIdOrName, identifier) {
+      const name = this._resolveSectionName(sectionIdOrName || this._activeTank);
       const list = this._tanks[name];
       if (!list || list.length === 0) return false;
 
@@ -1412,12 +1500,46 @@
       if (typeof identifier === 'number') {
         removeIdx = identifier;
       } else if (typeof identifier === 'string') {
-        const target = identifier.trim().toLowerCase();
-        removeIdx = list.findIndex(s => s.name.toLowerCase() === target);
+        const raw = identifier.trim();
+        const lower = raw.toLowerCase();
+        removeIdx = list.findIndex((s) => s && s.id && s.id === raw);
+        if (removeIdx < 0) {
+          removeIdx = list.findIndex((s) => s && s.name && s.name.trim().toLowerCase() === lower);
+        }
       }
 
       if (removeIdx >= 0 && removeIdx < list.length) {
         const removed = list.splice(removeIdx, 1)[0];
+        const removedLower = removed && removed.name ? removed.name.trim().toLowerCase() : '';
+
+        // Clear any daily attendance / hidden entries for this student
+        if (removedLower) {
+          const attendance = this._readDailyAttendance();
+          let attChanged = false;
+          if (Array.isArray(attendance.absentBySection[name])) {
+            const filtered = attendance.absentBySection[name].filter(
+              (entry) => String(entry || '').trim().toLowerCase() !== removedLower
+            );
+            if (filtered.length !== attendance.absentBySection[name].length) {
+              attChanged = true;
+              if (filtered.length === 0) {
+                delete attendance.absentBySection[name];
+              } else {
+                attendance.absentBySection[name] = filtered;
+              }
+            }
+          }
+          if (attendance.statusBySection && attendance.statusBySection[name]) {
+            if (Object.prototype.hasOwnProperty.call(attendance.statusBySection[name], removedLower)) {
+              delete attendance.statusBySection[name][removedLower];
+              attChanged = true;
+            }
+          }
+          if (attChanged) {
+            this._writeDailyAttendance(attendance);
+          }
+        }
+
         // Re-harmonize hues after removal
         this._tanks[name] = formatAndColorizeRoster(list);
         this._save();

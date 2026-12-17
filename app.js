@@ -89,6 +89,9 @@
   const drawerAddNamesBtn = document.getElementById('drawerAddNamesBtn');
   const drawerReplaceNamesBtn = document.getElementById('drawerReplaceNamesBtn');
   const drawerResetPickedBtn = document.getElementById('drawerResetPickedBtn');
+  const drawerListCountBadge = document.getElementById('drawerListCountBadge');
+  const drawerUnhideAllBtn = document.getElementById('drawerUnhideAllBtn');
+  const drawerStudentsList = document.getElementById('drawerStudentsList');
 
   const drawerAttendanceSummary = document.getElementById('drawerAttendanceSummary');
   const drawerMarkAllPresentBtn = document.getElementById('drawerMarkAllPresentBtn');
@@ -97,6 +100,7 @@
   // ── State ──
   let activeDrawerTab = 'names'; // 'names' | 'attendance'
   let sectionNameMode = ''; // 'add' | 'rename' | ''
+  let editingRosterStudentKey = null;
 
   function setVisible(el, visible) {
     if (!el) return;
@@ -104,21 +108,38 @@
     el.hidden = !visible;
   }
 
-  function showToast(message, type = 'default') {
+  function showToast(message, type = 'default', options = {}) {
     if (!toastContainer) return;
     const toast = document.createElement('div');
     toast.className = `arcade-toast toast-${type}`;
     const span = document.createElement('span');
     span.textContent = message;
     toast.appendChild(span);
-    toastContainer.appendChild(toast);
 
-    setTimeout(() => {
+    let removed = false;
+    const dismiss = () => {
+      if (removed) return;
+      removed = true;
       toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
       toast.style.opacity = '0';
       toast.style.transform = 'translateY(8px)';
       setTimeout(() => toast.remove(), 260);
-    }, 2600);
+    };
+
+    if (options && typeof options.onUndo === 'function') {
+      const undoBtn = document.createElement('button');
+      undoBtn.type = 'button';
+      undoBtn.className = 'arcade-toast-undo';
+      undoBtn.textContent = 'Undo';
+      undoBtn.addEventListener('click', () => {
+        options.onUndo();
+        dismiss();
+      });
+      toast.appendChild(undoBtn);
+    }
+
+    toastContainer.appendChild(toast);
+    setTimeout(dismiss, options && options.onUndo ? 5200 : 2600);
   }
 
   // ── Games Grid Renderer (Driven by ./games-manifest.json) ──
@@ -280,9 +301,146 @@
     if (drawerCurrentRosterCount) {
       drawerCurrentRosterCount.textContent = String(allStudents.length);
     }
+    if (drawerListCountBadge) {
+      drawerListCountBadge.textContent = `${presentStudents.length} / ${allStudents.length}`;
+    }
     updateTextareaLineCount();
 
+    renderManageStudentsList();
     renderAttendanceList();
+  }
+
+  function renderManageStudentsList() {
+    if (!drawerStudentsList) return;
+    const active = Store.getActiveTankName();
+    const students = Store.getStudents(active);
+    const absentSet = new Set(Store.getAbsentStudents(active).map((n) => n.toLowerCase()));
+
+    drawerStudentsList.innerHTML = '';
+    if (students.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'arcade-att-hint';
+      li.textContent = 'No students in this section yet. Add or paste names above.';
+      drawerStudentsList.appendChild(li);
+      return;
+    }
+
+    students.forEach((stu) => {
+      const rowKey = stu.id || stu.name;
+      const isHidden = absentSet.has(stu.name.toLowerCase());
+      const li = document.createElement('li');
+      li.className = `arcade-roster-row${isHidden ? ' is-hidden-stu' : ''}`;
+
+      if (editingRosterStudentKey === rowKey) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'arcade-roster-inline-input';
+        input.value = stu.name;
+        input.maxLength = 80;
+        input.setAttribute('aria-label', `Edit name for ${stu.name}`);
+
+        const saveEdit = () => {
+          const res = Store.renameStudent(active, rowKey, input.value);
+          if (!res || !res.ok) {
+            showPasteStatus((res && res.error) || 'Could not rename student.', false);
+            input.focus();
+            return;
+          }
+          editingRosterStudentKey = null;
+          showPasteStatus(`Renamed to "${res.student.name}".`, true);
+        };
+
+        const cancelEdit = () => {
+          editingRosterStudentKey = null;
+          renderManageStudentsList();
+        };
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            saveEdit();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelEdit();
+          }
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'arcade-row-actions';
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'arcade-chip-btn is-save-pill';
+        saveBtn.textContent = 'Save';
+        saveBtn.addEventListener('click', saveEdit);
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'arcade-chip-btn';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.addEventListener('click', cancelEdit);
+
+        actions.appendChild(saveBtn);
+        actions.appendChild(cancelBtn);
+        li.appendChild(input);
+        li.appendChild(actions);
+        drawerStudentsList.appendChild(li);
+        setTimeout(() => { input.focus(); input.select(); }, 0);
+        return;
+      }
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'arcade-roster-name';
+      nameSpan.textContent = stu.name;
+      nameSpan.title = stu.name;
+
+      const actions = document.createElement('div');
+      actions.className = 'arcade-row-actions';
+
+      const visBtn = document.createElement('button');
+      visBtn.type = 'button';
+      visBtn.className = `arcade-chip-btn ${isHidden ? 'is-hidden-pill' : 'is-active-pill'}`;
+      visBtn.textContent = isHidden ? 'Hidden' : 'Active';
+      visBtn.setAttribute('aria-pressed', String(!isHidden));
+      visBtn.addEventListener('click', () => {
+        Store.toggleStudentAttendance(active, stu.name);
+      });
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'arcade-chip-btn';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => {
+        editingRosterStudentKey = rowKey;
+        renderManageStudentsList();
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'arcade-chip-btn is-remove-pill';
+      removeBtn.textContent = 'Remove';
+      removeBtn.addEventListener('click', () => {
+        const removedName = stu.name;
+        const wasHidden = isHidden;
+        const ok = Store.removeStudent(active, rowKey);
+        if (ok) {
+          showToast(`Removed "${removedName}".`, 'default', {
+            onUndo: () => {
+              Store.addStudents(active, [removedName]);
+              if (wasHidden) Store.setAbsent(active, removedName, true);
+            }
+          });
+        }
+      });
+
+      actions.appendChild(visBtn);
+      actions.appendChild(editBtn);
+      actions.appendChild(removeBtn);
+
+      li.appendChild(nameSpan);
+      li.appendChild(actions);
+      drawerStudentsList.appendChild(li);
+    });
   }
 
   function getParsedTextareaNames() {
@@ -637,7 +795,14 @@
     drawerMarkAllPresentBtn.addEventListener('click', () => {
       const active = Store.getActiveTankName();
       Store.setAllPresent(active);
-      showToast(`Marked all students in "${active}" Present.`, 'success');
+      showToast(`All students in "${active}" are active.`, 'success');
+    });
+  }
+  if (drawerUnhideAllBtn) {
+    drawerUnhideAllBtn.addEventListener('click', () => {
+      const active = Store.getActiveTankName();
+      Store.setAllPresent(active);
+      showToast(`All students in "${active}" are active.`, 'success');
     });
   }
 

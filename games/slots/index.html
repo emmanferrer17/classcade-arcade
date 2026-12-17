@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Slot Machine Randomizer – Classcade</title>
-  <meta name="description" content="Classroom-ready Slot Machine Randomizer with Jackpot and Custom List modes, synced live with your active class roster." />
+  <meta name="description" content="Classroom-ready Slot Machine Randomizer with unique multi-panel picks, custom lists, inline roster editing, and spin history." />
   <meta name="theme-color" content="#1C8BE3" />
   <link rel="icon" type="image/svg+xml" href="../../assets/fish_shape1.svg" />
   <link rel="stylesheet" href="../../shared/style.css" />
@@ -12,36 +12,41 @@
 </head>
 <body>
 
+  <div id="slotsToastContainer" class="slots-toast-container" role="status" aria-live="polite"></div>
+
   <!-- Top Navigation Bar -->
   <header class="slots-topbar">
     <div class="topbar-left">
-      <a href="../../" class="glass-pill-btn" id="backToHubBtn">← Back to Hub</a>
+      <a href="../../" class="glass-pill-btn" id="backToHubBtn">&larr; Back to Hub</a>
       <div class="glass-pill-status" aria-live="polite">
         <span class="status-dot" aria-hidden="true"></span>
         <span>Section: <strong id="activeSectionName">Sample Class</strong></span>
-        <span class="badge badge-cyan" id="activeReadyCount">0 Ready</span>
-        <span class="badge badge-amber" id="activeModeBadge">Jackpot Mode</span>
+        <span class="badge badge-blue" id="activeReadyCount">0 Ready</span>
+        <span class="badge badge-navy" id="activeModeBadge">Roster Mode</span>
       </div>
     </div>
 
     <div class="topbar-right">
+      <button type="button" class="glass-pill-btn" id="toggleHistoryBtn" aria-expanded="false" aria-controls="historyDrawer">
+        History<span id="historyCountBadge" class="topbar-count-text"></span>
+      </button>
       <button type="button" class="glass-pill-btn" id="toggleSettingsBtn" aria-expanded="false" aria-controls="settingsDrawer">
-        ⚙️ Settings
+        Settings
       </button>
       <button type="button" class="glass-pill-btn" id="toggleRosterBtn" aria-expanded="false" aria-controls="rosterSidebar">
-        👥 Roster
+        Roster
       </button>
     </div>
   </header>
 
-  <!-- Collapsible Settings Drawer (Left Frosted Glass Panel) -->
+  <!-- Collapsible Settings Drawer (Left Frosted Panel) -->
   <aside id="settingsDrawer" class="glass-panel side-drawer left-drawer hidden" aria-label="Reel and Mode Settings">
     <div class="drawer-header">
       <div>
-        <h2>⚙️ Reel Settings</h2>
-        <p class="drawer-subtitle">Configure panels &amp; selection mode</p>
+        <h2>Reel Settings</h2>
+        <p class="drawer-subtitle">Configure panels, uniqueness, and custom lists</p>
       </div>
-      <button type="button" class="btn btn-secondary btn-icon" id="closeSettingsBtn" aria-label="Close settings">✕</button>
+      <button type="button" class="btn btn-secondary btn-icon" id="closeSettingsBtn" aria-label="Close settings">X</button>
     </div>
 
     <div class="drawer-body">
@@ -55,17 +60,28 @@
         </div>
       </section>
 
+      <!-- Unique Entries Across Panels Toggle -->
+      <section class="drawer-section">
+        <label class="slots-switch-card" for="uniqueEntriesToggle">
+          <div class="slots-switch-copy">
+            <span class="slots-switch-title">Unique entries across panels</span>
+            <small class="slots-switch-desc">Prevents the same student or item from appearing in multiple panels on one spin.</small>
+          </div>
+          <input type="checkbox" id="uniqueEntriesToggle" class="slots-switch-input" checked />
+        </label>
+      </section>
+
       <!-- Mode Toggle -->
       <section class="drawer-section">
         <label class="drawer-label">Game Mode</label>
         <div class="mode-toggle-cards" role="radiogroup" aria-label="Slot machine mode">
           <button type="button" class="mode-card active" data-mode="jackpot" id="modeJackpotBtn">
-            <div class="mode-card-title">🎰 Recitation Jackpot Mode</div>
-            <div class="mode-card-desc">All active panels pull present students and land on the same winning student!</div>
+            <div class="mode-card-title">Class Roster Mode</div>
+            <div class="mode-card-desc">All active panels draw from your active class roster.</div>
           </button>
           <button type="button" class="mode-card" data-mode="custom" id="modeCustomBtn">
-            <div class="mode-card-title">🧩 Custom Lists Mode</div>
-            <div class="mode-card-desc">Assign Student Roster or a custom list (one item per line) to each panel.</div>
+            <div class="mode-card-title">Custom Lists Mode</div>
+            <div class="mode-card-desc">Assign Student Roster or a custom list to each individual panel.</div>
           </button>
         </div>
       </section>
@@ -101,53 +117,74 @@
 
         <div class="panel-config-card" data-panel-config="1">
           <div class="panel-config-header">
-            <span class="panel-config-title">Panel 1</span>
+            <input type="text" id="panelLabel1" class="glass-input panel-label-input" data-panel="1" value="Panel 1" maxlength="24" aria-label="Panel 1 label" />
             <select id="panelSource1" class="glass-select panel-source-select" data-panel="1" aria-label="Panel 1 source">
-              <option value="roster">Student Roster (Active Section)</option>
+              <option value="roster">Student Roster</option>
               <option value="custom">Custom List</option>
             </select>
           </div>
-          <textarea
-            id="panelList1"
-            class="glass-textarea panel-list-textarea hidden"
-            data-panel="1"
-            rows="4"
-            placeholder="One item per line..."
-          ></textarea>
+          <div class="custom-panel-editor hidden" id="customPanelEditor1" data-panel="1">
+            <textarea
+              id="panelList1"
+              class="glass-textarea panel-list-textarea"
+              data-panel="1"
+              rows="3"
+              placeholder="Paste items (one per line)..."
+            ></textarea>
+            <div class="custom-items-header">
+              <span class="custom-items-count" id="customItemsCount1">0 items</span>
+              <button type="button" class="slots-text-link-btn custom-unhide-btn hidden" id="customUnhideBtn1" data-panel="1">Unhide All</button>
+            </div>
+            <ul class="custom-items-list" id="customItemsList1" data-panel="1"></ul>
+          </div>
         </div>
 
         <div class="panel-config-card" data-panel-config="2">
           <div class="panel-config-header">
-            <span class="panel-config-title">Panel 2</span>
+            <input type="text" id="panelLabel2" class="glass-input panel-label-input" data-panel="2" value="Panel 2" maxlength="24" aria-label="Panel 2 label" />
             <select id="panelSource2" class="glass-select panel-source-select" data-panel="2" aria-label="Panel 2 source">
-              <option value="roster">Student Roster (Active Section)</option>
+              <option value="roster">Student Roster</option>
               <option value="custom">Custom List</option>
             </select>
           </div>
-          <textarea
-            id="panelList2"
-            class="glass-textarea panel-list-textarea"
-            data-panel="2"
-            rows="4"
-            placeholder="One item per line..."
-          ></textarea>
+          <div class="custom-panel-editor" id="customPanelEditor2" data-panel="2">
+            <textarea
+              id="panelList2"
+              class="glass-textarea panel-list-textarea"
+              data-panel="2"
+              rows="3"
+              placeholder="Paste items (one per line)..."
+            ></textarea>
+            <div class="custom-items-header">
+              <span class="custom-items-count" id="customItemsCount2">0 items</span>
+              <button type="button" class="slots-text-link-btn custom-unhide-btn hidden" id="customUnhideBtn2" data-panel="2">Unhide All</button>
+            </div>
+            <ul class="custom-items-list" id="customItemsList2" data-panel="2"></ul>
+          </div>
         </div>
 
         <div class="panel-config-card" data-panel-config="3">
           <div class="panel-config-header">
-            <span class="panel-config-title">Panel 3</span>
+            <input type="text" id="panelLabel3" class="glass-input panel-label-input" data-panel="3" value="Panel 3" maxlength="24" aria-label="Panel 3 label" />
             <select id="panelSource3" class="glass-select panel-source-select" data-panel="3" aria-label="Panel 3 source">
-              <option value="roster">Student Roster (Active Section)</option>
+              <option value="roster">Student Roster</option>
               <option value="custom">Custom List</option>
             </select>
           </div>
-          <textarea
-            id="panelList3"
-            class="glass-textarea panel-list-textarea"
-            data-panel="3"
-            rows="4"
-            placeholder="One item per line..."
-          ></textarea>
+          <div class="custom-panel-editor" id="customPanelEditor3" data-panel="3">
+            <textarea
+              id="panelList3"
+              class="glass-textarea panel-list-textarea"
+              data-panel="3"
+              rows="3"
+              placeholder="Paste items (one per line)..."
+            ></textarea>
+            <div class="custom-items-header">
+              <span class="custom-items-count" id="customItemsCount3">0 items</span>
+              <button type="button" class="slots-text-link-btn custom-unhide-btn hidden" id="customUnhideBtn3" data-panel="3">Unhide All</button>
+            </div>
+            <ul class="custom-items-list" id="customItemsList3" data-panel="3"></ul>
+          </div>
         </div>
       </section>
     </div>
@@ -157,10 +194,10 @@
   <aside id="rosterSidebar" class="glass-panel side-drawer right-drawer hidden" aria-label="Live Class Roster">
     <div class="drawer-header">
       <div>
-        <h2>👥 Live Roster</h2>
-        <p class="drawer-subtitle">Synced with ArcadeStore</p>
+        <h2>Live Roster</h2>
+        <p class="drawer-subtitle">Hide, edit, or remove students in this section</p>
       </div>
-      <button type="button" class="btn btn-secondary btn-icon" id="closeRosterBtn" aria-label="Close roster">✕</button>
+      <button type="button" class="btn btn-secondary btn-icon" id="closeRosterBtn" aria-label="Close roster">X</button>
     </div>
 
     <div class="drawer-body">
@@ -169,9 +206,9 @@
         <label class="drawer-label" for="tankSelect">Active Section</label>
         <div class="row-group">
           <select id="tankSelect" class="glass-select" aria-label="Select active section"></select>
-          <button type="button" id="addTankBtn" class="btn btn-secondary btn-icon" title="Create new section">＋</button>
-          <button type="button" id="renameTankBtn" class="btn btn-secondary btn-icon" title="Rename active section">✏️</button>
-          <button type="button" id="deleteTankBtn" class="btn btn-danger btn-icon" title="Delete active section">🗑️</button>
+          <button type="button" id="addTankBtn" class="btn btn-secondary btn-compact" title="Create new section">New</button>
+          <button type="button" id="renameTankBtn" class="btn btn-secondary btn-compact" title="Rename active section">Rename</button>
+          <button type="button" id="deleteTankBtn" class="btn btn-danger btn-compact" title="Delete active section">Delete</button>
         </div>
       </section>
 
@@ -184,7 +221,7 @@
             id="quickAddStudentInput"
             class="glass-input"
             autocomplete="off"
-            placeholder="Type one name or paste a list…"
+            placeholder="Type one name or paste a list..."
             maxlength="80"
           />
           <button type="button" id="quickAddStudentBtn" class="btn btn-primary">Add</button>
@@ -201,7 +238,7 @@
         <textarea
           id="bulkPasteRosterInput"
           class="glass-textarea slots-bulk-textarea"
-          rows="4"
+          rows="3"
           autocomplete="off"
           placeholder="Paste names from Messenger, Notes, or Excel — numbered lists and headers are cleaned automatically"
         ></textarea>
@@ -219,16 +256,35 @@
         </div>
       </section>
 
-      <!-- Student Attendance List -->
+      <!-- Student Roster List (Active/Hidden, Edit, Remove) -->
       <section class="drawer-section roster-list-section">
         <div class="roster-list-header">
           <label class="drawer-label" style="margin-bottom: 0;">
             Students <span class="badge badge-blue" id="rosterPresentBadge">0 / 0</span>
           </label>
-          <button type="button" id="markAllPresentBtn" class="btn btn-secondary btn-compact">All Present</button>
+          <button type="button" id="markAllPresentBtn" class="btn btn-secondary btn-compact">Unhide All</button>
         </div>
         <ul id="studentList" class="roster-student-list"></ul>
       </section>
+    </div>
+  </aside>
+
+  <!-- Collapsible Right-Side Spin History Drawer -->
+  <aside id="historyDrawer" class="glass-panel side-drawer right-drawer hidden" aria-label="Spin History">
+    <div class="drawer-header">
+      <div>
+        <h2>Spin History</h2>
+        <p class="drawer-subtitle" id="historyDrawerSubtitle">Last 20 spins for this section</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-icon" id="closeHistoryBtn" aria-label="Close history">X</button>
+    </div>
+
+    <div class="drawer-body history-drawer-body">
+      <div id="historyList" class="history-list"></div>
+    </div>
+
+    <div class="history-drawer-footer">
+      <button type="button" id="clearHistoryBtn" class="btn btn-secondary history-clear-btn">Clear History</button>
     </div>
   </aside>
 
@@ -265,27 +321,28 @@
     <div class="floating-spin-dock">
       <button type="button" id="spinBtn">SPIN!</button>
       <div class="spin-status-pill" id="spinStatusHint">Ready to spin</div>
+      <div class="insufficient-pool-notice hidden" id="insufficientPoolNotice" role="alert" aria-live="polite">
+        <span id="insufficientPoolText"></span>
+        <button type="button" id="noticeUnhideAllBtn" class="btn btn-primary btn-compact">Unhide All</button>
+      </div>
     </div>
   </main>
 
   <!-- Full-Screen Confetti Canvas -->
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
-  <!-- Glassmorphism Result Announcement Modal -->
+  <!-- Result Announcement Modal (Vertical Stack + Hide vs. Remove Controls) -->
   <div id="resultModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultModalTitle">
     <div class="glass-panel modal-panel result-modal-panel">
-      <div class="result-celebration-bg" aria-hidden="true">
-        <div class="result-rays"></div>
-        <span class="result-sparkle s1">✦</span>
-        <span class="result-sparkle s2">✦</span>
-        <span class="result-sparkle s3">✦</span>
-        <span class="result-sparkle s4">✦</span>
+      <div class="result-modal-head">
+        <span class="badge badge-blue" id="resultModeBadge">3 Panels</span>
+        <h2 id="resultModalTitle">Spin Result</h2>
       </div>
-      <h2 id="resultModalTitle">Spin Result</h2>
-      <div class="result-announcement" id="resultAnnouncementText">Student Name</div>
-      <div class="modal-buttons result-modal-actions">
-        <button type="button" id="removeStudentBtn" class="btn btn-secondary">Remove Student</button>
-        <button type="button" id="spinAgainBtn" class="btn btn-primary">Spin Again</button>
+      <div id="resultEntriesList" class="result-entries-list" aria-live="polite"></div>
+      <div class="modal-buttons result-modal-actions" id="resultModalActions">
+        <button type="button" id="hideAllResultBtn" class="btn btn-outline-blue">Hide All</button>
+        <button type="button" id="removeAllResultBtn" class="btn btn-outline-danger">Remove All</button>
+        <button type="button" id="keepCloseResultBtn" class="btn btn-primary">Keep &amp; Close</button>
       </div>
     </div>
   </div>
@@ -295,7 +352,7 @@
     <div class="modal-panel">
       <h2 id="addTankModalTitle">Create New Section</h2>
       <p>Enter a name for the new class section:</p>
-      <input type="text" id="newTankNameInput" class="glass-input" placeholder="e.g. Section Coral" maxlength="32" />
+      <input type="text" id="newTankNameInput" class="glass-input" placeholder="e.g. Period 1 or Section A" maxlength="32" />
       <div class="modal-buttons">
         <button type="button" id="cancelAddTankBtn" class="btn btn-secondary">Cancel</button>
         <button type="button" id="confirmAddTankBtn" class="btn btn-primary">Create Section</button>

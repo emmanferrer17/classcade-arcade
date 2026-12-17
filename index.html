@@ -171,13 +171,21 @@
             </div>
             <button type="button" id="drawerResetPickedBtn" class="btn btn-secondary arcade-reset-drawer-btn">Reset Picked Counters</button>
           </div>
+
+          <div class="arcade-field-group">
+            <div class="arcade-label-row">
+              <span class="arcade-field-label">Students in Section (<span id="drawerListCountBadge">0 / 0</span>)</span>
+              <button type="button" id="drawerUnhideAllBtn" class="btn btn-secondary arcade-mini-btn">Unhide All</button>
+            </div>
+            <ul id="drawerStudentsList" class="arcade-roster-list" aria-label="Students in active section"></ul>
+          </div>
         </div>
 
         <!-- TAB 2: Daily Attendance Toggles -->
         <div id="drawerPanelAttendance" class="arcade-drawer-panel-content hidden" hidden role="tabpanel" aria-labelledby="drawerTabAttendanceBtn">
           <div class="arcade-att-head">
-            <span id="drawerAttendanceSummary" class="arcade-att-summary">0 / 0 Present today</span>
-            <button type="button" id="drawerMarkAllPresentBtn" class="btn btn-secondary arcade-mini-btn">Mark All Present</button>
+            <span id="drawerAttendanceSummary" class="arcade-att-summary">0 / 0 Active today</span>
+            <button type="button" id="drawerMarkAllPresentBtn" class="btn btn-secondary arcade-mini-btn">Unhide All</button>
           </div>
           <p class="arcade-att-hint">Click any student to toggle Present or Absent for today. Absent students are excluded from games until midnight reset.</p>
           <ul id="drawerAttendanceList" class="arcade-att-list" aria-label="Student attendance list"></ul>
