@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slot Machine Randomizer – Classcade</title>
+  <meta name="description" content="Classroom-ready Slot Machine Randomizer with Jackpot and Custom List modes, synced live with your active class roster." />
+  <meta name="theme-color" content="#1C8BE3" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/fish_shape1.svg" />
+  <link rel="stylesheet" href="../../shared/style.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="slots-topbar">
+    <div class="topbar-left">
+      <a href="../../" class="glass-pill-btn" id="backToHubBtn">← Back to Hub</a>
+      <div class="glass-pill-status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Section: <strong id="activeSectionName">Sample Class</strong></span>
+        <span class="badge badge-cyan" id="activeReadyCount">0 Ready</span>
+        <span class="badge badge-amber" id="activeModeBadge">Jackpot Mode</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" class="glass-pill-btn" id="toggleSettingsBtn" aria-expanded="false" aria-controls="settingsDrawer">
+        ⚙️ Settings
+      </button>
+      <button type="button" class="glass-pill-btn" id="toggleRosterBtn" aria-expanded="false" aria-controls="rosterSidebar">
+        👥 Roster
+      </button>
+    </div>
+  </header>
+
+  <!-- Collapsible Settings Drawer (Left Frosted Glass Panel) -->
+  <aside id="settingsDrawer" class="glass-panel side-drawer left-drawer hidden" aria-label="Reel and Mode Settings">
+    <div class="drawer-header">
+      <div>
+        <h2>⚙️ Reel Settings</h2>
+        <p class="drawer-subtitle">Configure panels &amp; selection mode</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-icon" id="closeSettingsBtn" aria-label="Close settings">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Panel Count Selector -->
+      <section class="drawer-section">
+        <label class="drawer-label">Active Reel Panels</label>
+        <div class="segmented-control" role="group" aria-label="Number of active reel panels">
+          <button type="button" class="seg-btn" data-panels="1">1 Panel</button>
+          <button type="button" class="seg-btn" data-panels="2">2 Panels</button>
+          <button type="button" class="seg-btn active" data-panels="3">3 Panels</button>
+        </div>
+      </section>
+
+      <!-- Mode Toggle -->
+      <section class="drawer-section">
+        <label class="drawer-label">Game Mode</label>
+        <div class="mode-toggle-cards" role="radiogroup" aria-label="Slot machine mode">
+          <button type="button" class="mode-card active" data-mode="jackpot" id="modeJackpotBtn">
+            <div class="mode-card-title">🎰 Recitation Jackpot Mode</div>
+            <div class="mode-card-desc">All active panels pull present students and land on the same winning student!</div>
+          </button>
+          <button type="button" class="mode-card" data-mode="custom" id="modeCustomBtn">
+            <div class="mode-card-title">🧩 Custom Lists Mode</div>
+            <div class="mode-card-desc">Assign Student Roster or a custom list (one item per line) to each panel.</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Spin Duration Slider -->
+      <section class="drawer-section">
+        <div class="duration-header">
+          <label class="drawer-label" for="spinDurationInput" style="margin-bottom: 0;">Spin Duration (seconds)</label>
+          <span class="badge badge-blue" id="spinDurationValue">4s</span>
+        </div>
+        <div class="duration-slider-wrap">
+          <input
+            type="range"
+            id="spinDurationInput"
+            class="glass-range"
+            min="1"
+            max="10"
+            step="1"
+            value="4"
+            aria-label="Spin Duration in seconds"
+          />
+          <div class="duration-scale">
+            <span>1s</span>
+            <span>4s</span>
+            <span>10s</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Per-Panel Custom Configuration (Shown in Custom Lists Mode) -->
+      <section class="drawer-section hidden" id="customPanelsConfig">
+        <label class="drawer-label">Panel Data Sources</label>
+
+        <div class="panel-config-card" data-panel-config="1">
+          <div class="panel-config-header">
+            <span class="panel-config-title">Panel 1</span>
+            <select id="panelSource1" class="glass-select panel-source-select" data-panel="1" aria-label="Panel 1 source">
+              <option value="roster">Student Roster (Active Section)</option>
+              <option value="custom">Custom List</option>
+            </select>
+          </div>
+          <textarea
+            id="panelList1"
+            class="glass-textarea panel-list-textarea hidden"
+            data-panel="1"
+            rows="4"
+            placeholder="One item per line..."
+          ></textarea>
+        </div>
+
+        <div class="panel-config-card" data-panel-config="2">
+          <div class="panel-config-header">
+            <span class="panel-config-title">Panel 2</span>
+            <select id="panelSource2" class="glass-select panel-source-select" data-panel="2" aria-label="Panel 2 source">
+              <option value="roster">Student Roster (Active Section)</option>
+              <option value="custom">Custom List</option>
+            </select>
+          </div>
+          <textarea
+            id="panelList2"
+            class="glass-textarea panel-list-textarea"
+            data-panel="2"
+            rows="4"
+            placeholder="One item per line..."
+          ></textarea>
+        </div>
+
+        <div class="panel-config-card" data-panel-config="3">
+          <div class="panel-config-header">
+            <span class="panel-config-title">Panel 3</span>
+            <select id="panelSource3" class="glass-select panel-source-select" data-panel="3" aria-label="Panel 3 source">
+              <option value="roster">Student Roster (Active Section)</option>
+              <option value="custom">Custom List</option>
+            </select>
+          </div>
+          <textarea
+            id="panelList3"
+            class="glass-textarea panel-list-textarea"
+            data-panel="3"
+            rows="4"
+            placeholder="One item per line..."
+          ></textarea>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Collapsible Right-Side Roster Sidebar (Synced with ArcadeStore) -->
+  <aside id="rosterSidebar" class="glass-panel side-drawer right-drawer hidden" aria-label="Live Class Roster">
+    <div class="drawer-header">
+      <div>
+        <h2>👥 Live Roster</h2>
+        <p class="drawer-subtitle">Synced with ArcadeStore</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-icon" id="closeRosterBtn" aria-label="Close roster">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Active Section Selector -->
+      <section class="drawer-section">
+        <label class="drawer-label" for="tankSelect">Active Section</label>
+        <div class="row-group">
+          <select id="tankSelect" class="glass-select" aria-label="Select active section"></select>
+          <button type="button" id="addTankBtn" class="btn btn-secondary btn-icon" title="Create new section">＋</button>
+          <button type="button" id="renameTankBtn" class="btn btn-secondary btn-icon" title="Rename active section">✏️</button>
+          <button type="button" id="deleteTankBtn" class="btn btn-danger btn-icon" title="Delete active section">🗑️</button>
+        </div>
+      </section>
+
+      <!-- Add Student On The Fly -->
+      <section class="drawer-section">
+        <label class="drawer-label" for="quickAddStudentInput">Quick Add Student</label>
+        <div class="row-group">
+          <input
+            type="text"
+            id="quickAddStudentInput"
+            class="glass-input"
+            placeholder="Enter student name..."
+            maxlength="40"
+          />
+          <button type="button" id="quickAddStudentBtn" class="btn btn-primary">Add</button>
+        </div>
+      </section>
+
+      <!-- Student Attendance List -->
+      <section class="drawer-section roster-list-section">
+        <div class="roster-list-header">
+          <label class="drawer-label" style="margin-bottom: 0;">
+            Students <span class="badge badge-blue" id="rosterPresentBadge">0 / 0</span>
+          </label>
+          <button type="button" id="markAllPresentBtn" class="btn btn-secondary btn-compact">All Present</button>
+        </div>
+        <ul id="studentList" class="roster-student-list"></ul>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Full-Viewport Enlarged Slot Machine Stage -->
+  <main class="slots-viewport" id="slotsViewport">
+    <div id="slot-container">
+      <!-- Layer 1 (Bottom): Dynamic 1, 2, or 3 Independent Vertical Columns -->
+      <div id="reels-container" data-panels="3" aria-label="Slot machine reels">
+        <div class="reels-payline" id="reelsPayline" aria-hidden="true"></div>
+
+        <div class="reel-column" id="reelCol1" data-panel="1" aria-label="Reel panel 1">
+          <div class="reel-track" id="reelTrack1"></div>
+        </div>
+
+        <div class="reel-column" id="reelCol2" data-panel="2" aria-label="Reel panel 2">
+          <div class="reel-track" id="reelTrack2"></div>
+        </div>
+
+        <div class="reel-column" id="reelCol3" data-panel="3" aria-label="Reel panel 3">
+          <div class="reel-track" id="reelTrack3"></div>
+        </div>
+      </div>
+
+      <!-- Layer 2 (Top): Slot Machine Frame Overlay -->
+      <img
+        id="slot-frame"
+        src="../../assets/slot_frame.png"
+        alt="Slot machine frame"
+        draggable="false"
+      />
+    </div>
+
+    <!-- Floating SPIN! Button Over Cabinet Base -->
+    <div class="floating-spin-dock">
+      <button type="button" id="spinBtn">SPIN!</button>
+      <div class="spin-status-pill" id="spinStatusHint">Ready to spin</div>
+    </div>
+  </main>
+
+  <!-- Full-Screen Confetti Canvas -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Glassmorphism Result Announcement Modal -->
+  <div id="resultModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultModalTitle">
+    <div class="glass-panel modal-panel result-modal-panel">
+      <div class="result-celebration-bg" aria-hidden="true">
+        <div class="result-rays"></div>
+        <span class="result-sparkle s1">✦</span>
+        <span class="result-sparkle s2">✦</span>
+        <span class="result-sparkle s3">✦</span>
+        <span class="result-sparkle s4">✦</span>
+      </div>
+      <h2 id="resultModalTitle">Spin Result</h2>
+      <div class="result-announcement" id="resultAnnouncementText">Student Name</div>
+      <div class="modal-buttons result-modal-actions">
+        <button type="button" id="removeStudentBtn" class="btn btn-secondary">Remove Student</button>
+        <button type="button" id="spinAgainBtn" class="btn btn-primary">Spin Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Section Modal -->
+  <div id="addTankModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="addTankModalTitle">
+    <div class="modal-panel">
+      <h2 id="addTankModalTitle">Create New Section</h2>
+      <p>Enter a name for the new class section:</p>
+      <input type="text" id="newTankNameInput" class="glass-input" placeholder="e.g. Section Coral" maxlength="32" />
+      <div class="modal-buttons">
+        <button type="button" id="cancelAddTankBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirmAddTankBtn" class="btn btn-primary">Create Section</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Section Modal -->
+  <div id="renameTankModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="renameTankModalTitle">
+    <div class="modal-panel">
+      <h2 id="renameTankModalTitle">Rename Section</h2>
+      <p>Enter a new name for the active section:</p>
+      <input type="text" id="renameTankNameInput" class="glass-input" maxlength="32" />
+      <div class="modal-buttons">
+        <button type="button" id="cancelRenameTankBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirmRenameTankBtn" class="btn btn-primary">Save Name</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Section Modal -->
+  <div id="deleteTankModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="deleteTankModalTitle">
+    <div class="modal-panel">
+      <h2 id="deleteTankModalTitle">Delete Section</h2>
+      <p id="deleteTankMessage">Are you sure you want to delete this section?</p>
+      <div class="modal-buttons">
+        <button type="button" id="cancelDeleteTankBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirmDeleteTankBtn" class="btn btn-danger">Delete Section</button>
+      </div>
+    </div>
+  </div>
+
+  <script>window.CLASSCADE_STATIC_ARCADE = true;</script>
+  <script src="../../shared/store.js"></script>
+  <script src="../../shared/audio.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if (!window.CLASSCADE_STATIC_ARCADE && 'serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('../../sw.js').catch((err) => {
+          console.warn('[Classcade] Service worker registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

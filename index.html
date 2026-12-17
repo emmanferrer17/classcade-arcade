@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classcade Arcade – Classroom Randomizer Games</title>
+  <meta name="description" content="Static classroom randomizer games: Fish Hook, Slot Machine, and Spin the Wheel. Class lists are saved privately in your browser." />
+  <meta name="theme-color" content="#E4F1FD" />
+  <link rel="icon" type="image/svg+xml" href="./assets/fish_shape1.svg" />
+  <link rel="stylesheet" href="./shared/style.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <a href="#arcadeMain" class="skip-link">Skip to games</a>
+  <div id="arcadeToastContainer" role="status" aria-live="polite"></div>
+
+  <!-- Top Navigation Header (56px, 4-Tone Blue) -->
+  <header class="arcade-topbar" aria-label="Classcade Arcade Navigation">
+    <div class="arcade-topbar-inner">
+      <div class="arcade-topbar-left">
+        <a href="./" class="arcade-brand" translate="no" aria-label="Classcade Arcade Home">
+          <span class="arcade-brand-mark" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+              <rect x="1.75" y="1.75" width="5.25" height="5.25" rx="1.4" fill="currentColor" />
+              <rect x="9" y="1.75" width="5.25" height="5.25" rx="1.4" fill="currentColor" opacity="0.55" />
+              <rect x="1.75" y="9" width="5.25" height="5.25" rx="1.4" fill="currentColor" opacity="0.55" />
+              <rect x="9" y="9" width="5.25" height="5.25" rx="1.4" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="arcade-brand-name">Classcade Arcade</span>
+        </a>
+      </div>
+
+      <div class="arcade-topbar-right">
+        <div class="arcade-class-picker">
+          <label class="arcade-class-label" for="arcadeClassSelect">Active Class</label>
+          <select id="arcadeClassSelect" class="glass-select arcade-class-select" aria-label="Select active class"></select>
+        </div>
+
+        <button type="button" id="openAttendanceDrawerBtn" class="btn btn-secondary arcade-header-btn">
+          Attendance (<span id="headerAttendanceCount">0/0</span>)
+        </button>
+
+        <button type="button" id="openManageNamesBtn" class="btn btn-primary arcade-header-btn">
+          Manage Names
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Full-Width Games Landing Workspace -->
+  <main id="arcadeMain" class="arcade-shell">
+    <section class="arcade-hero-row" aria-labelledby="arcadeHeading">
+      <div class="arcade-hero-copy">
+        <h1 id="arcadeHeading" class="arcade-heading">Classroom Randomizer Games</h1>
+        <p class="arcade-sub">
+          Launch any game full-screen with your active class roster. Your class lists are saved privately in your browser only.
+        </p>
+      </div>
+
+      <div class="arcade-hero-actions">
+        <span id="arcadeActiveSummary" class="arcade-summary-pill">Sample Class &middot; 12 / 12 Present</span>
+        <button type="button" id="resetPickedQuickBtn" class="btn btn-secondary arcade-reset-btn">Reset Picked</button>
+      </div>
+    </section>
+
+    <!-- Data-Driven Games Grid (Populated from ./games-manifest.json) -->
+    <section class="arcade-games-section" aria-label="Available classroom games">
+      <div id="arcadeGamesGrid" class="arcade-games-grid">
+        <div class="arcade-loading-card">Loading games&hellip;</div>
+      </div>
+    </section>
+
+    <footer class="arcade-footer">
+      <span>Classcade Arcade &middot; 100% browser-local storage &middot; Zero accounts or server tracking</span>
+      <span id="arcadeFooterCount">1 Class &middot; 12 Students</span>
+    </footer>
+  </main>
+
+  <!-- Slide-Over Manage Names & Daily Attendance Drawer -->
+  <div id="arcadeDrawerOverlay" class="attendance-drawer-overlay hidden" hidden role="dialog" aria-modal="true" aria-labelledby="arcadeDrawerTitle">
+    <div class="arcade-drawer-panel">
+      <div class="arcade-drawer-head">
+        <div class="arcade-drawer-title-wrap">
+          <h2 id="arcadeDrawerTitle" class="arcade-drawer-title">Manage Names &amp; Attendance</h2>
+          <p class="arcade-privacy-note">Your class lists are saved privately in your browser only.</p>
+        </div>
+        <button type="button" id="closeArcadeDrawerBtn" class="btn btn-secondary arcade-close-btn">Close</button>
+      </div>
+
+      <div class="arcade-drawer-tabs" role="tablist" aria-label="Roster and Attendance tools">
+        <button type="button" id="drawerTabNamesBtn" class="arcade-drawer-tab is-active" role="tab" aria-selected="true" data-drawer-tab="names">
+          Manage Names
+        </button>
+        <button type="button" id="drawerTabAttendanceBtn" class="arcade-drawer-tab" role="tab" aria-selected="false" data-drawer-tab="attendance">
+          Attendance (<span id="drawerAttendanceTabCount">0/0</span>)
+        </button>
+      </div>
+
+      <div class="arcade-drawer-body">
+        <!-- TAB 1: Manage Names & Sections -->
+        <div id="drawerPanelNames" class="arcade-drawer-panel-content" role="tabpanel" aria-labelledby="drawerTabNamesBtn">
+          <div class="arcade-field-group">
+            <label class="arcade-field-label" for="drawerSectionSelect">Class Section</label>
+            <select id="drawerSectionSelect" class="glass-select" aria-label="Select class section to edit"></select>
+
+            <div class="arcade-crud-row">
+              <button type="button" id="drawerAddSectionBtn" class="btn btn-secondary arcade-mini-btn">Add Section</button>
+              <button type="button" id="drawerRenameSectionBtn" class="btn btn-secondary arcade-mini-btn">Rename</button>
+              <button type="button" id="drawerDeleteSectionBtn" class="btn btn-danger arcade-mini-btn">Delete</button>
+            </div>
+
+            <!-- Inline Add / Rename Section Form -->
+            <div id="drawerSectionNameBox" class="arcade-inline-box hidden" hidden>
+              <label id="drawerSectionNameLabel" class="arcade-field-label" for="drawerSectionNameInput">New Section Name</label>
+              <div class="arcade-inline-row">
+                <input type="text" id="drawerSectionNameInput" class="glass-input" autocomplete="off" maxlength="40" placeholder="e.g., Period 1 or Section A…" />
+                <button type="button" id="drawerConfirmSectionNameBtn" class="btn btn-primary arcade-mini-btn">Save</button>
+                <button type="button" id="drawerCancelSectionNameBtn" class="btn btn-secondary arcade-mini-btn">Cancel</button>
+              </div>
+            </div>
+
+            <!-- Inline Delete Section Confirmation -->
+            <div id="drawerDeleteConfirmBox" class="arcade-inline-box is-danger hidden" hidden role="alert">
+              <span id="drawerDeleteConfirmText">Delete this section?</span>
+              <div class="arcade-inline-row">
+                <button type="button" id="drawerConfirmDeleteBtn" class="btn btn-danger arcade-mini-btn">Delete</button>
+                <button type="button" id="drawerCancelDeleteBtn" class="btn btn-secondary arcade-mini-btn">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="arcade-field-group">
+            <div class="arcade-label-row">
+              <label class="arcade-field-label" for="drawerRosterTextarea">Student Names (one per line)</label>
+              <span id="drawerRosterLineCount" class="arcade-muted-count">0 names</span>
+            </div>
+            <textarea
+              id="drawerRosterTextarea"
+              class="glass-textarea arcade-roster-textarea"
+              autocomplete="off"
+              placeholder="Paste student names here, one per line…"
+            ></textarea>
+            <div class="arcade-save-row">
+              <button type="button" id="drawerSaveNamesBtn" class="btn btn-primary">Save Names</button>
+              <button type="button" id="drawerResetPickedBtn" class="btn btn-secondary">Reset Picked</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Daily Attendance Toggles -->
+        <div id="drawerPanelAttendance" class="arcade-drawer-panel-content hidden" hidden role="tabpanel" aria-labelledby="drawerTabAttendanceBtn">
+          <div class="arcade-att-head">
+            <span id="drawerAttendanceSummary" class="arcade-att-summary">0 / 0 Present today</span>
+            <button type="button" id="drawerMarkAllPresentBtn" class="btn btn-secondary arcade-mini-btn">Mark All Present</button>
+          </div>
+          <p class="arcade-att-hint">Click any student to toggle Present or Absent for today. Absent students are excluded from games until midnight reset.</p>
+          <ul id="drawerAttendanceList" class="arcade-att-list" aria-label="Student attendance list"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Static Arcade Flag (Must precede shared/store.js) -->
+  <script>window.CLASSCADE_STATIC_ARCADE = true;</script>
+  <script src="./shared/store.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 72" width="120" height="72">
+  <defs>
+    <radialGradient id="tomatoRed" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#f87171"/>
+      <stop offset="60%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </radialGradient>
+    <radialGradient id="tomatoPulp" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="70%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Tomato Body -->
+  <ellipse cx="60" cy="38" rx="46" ry="30" fill="url(#tomatoRed)"/>
+
+  <!-- Inner slice section rings -->
+  <path d="M 40,36 C 36,26 48,22 52,32 C 54,22 66,22 66,32 C 72,24 84,28 80,38 C 84,48 72,50 68,44 C 64,52 52,50 50,42 C 42,48 36,44 40,36 Z" fill="url(#tomatoPulp)" stroke="#7f1d1d" stroke-width="1.2"/>
+
+  <!-- Seeds -->
+  <ellipse cx="46" cy="30" rx="3.5" ry="2" fill="#fef08a" transform="rotate(-20 46 30)"/>
+  <ellipse cx="60" cy="27" rx="3.5" ry="2" fill="#fef08a"/>
+  <ellipse cx="74" cy="34" rx="3.5" ry="2" fill="#fef08a" transform="rotate(25 74 34)"/>
+  <ellipse cx="70" cy="44" rx="3.5" ry="2" fill="#fef08a" transform="rotate(-15 70 44)"/>
+  <ellipse cx="56" cy="46" rx="3.5" ry="2" fill="#fef08a" transform="rotate(30 56 46)"/>
+  <ellipse cx="44" cy="40" rx="3.5" ry="2" fill="#fef08a"/>
+
+  <!-- Green Stem & Calyx Leaves -->
+  <path d="M60,10 C58,16 52,14 44,14 C50,18 48,22 46,24 C52,22 56,22 60,20 C64,22 68,22 74,24 C72,22 70,18 76,14 C68,14 62,16 60,10 Z" fill="#22c55e" stroke="#15803d" stroke-width="1.2"/>
+  <path d="M60,12 Q64,4 62,2" fill="none" stroke="#166534" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Glossy Highlight -->
+  <ellipse cx="36" cy="24" rx="10" ry="5" fill="#ffffff" opacity="0.6" transform="rotate(-25 36 24)"/>
+</svg>

@@ -1,0 +1,617 @@
+/* =====================================================================
+   Classcade Arcade - Standalone Static Hub Stylesheet
+   Path: /arcade-template/style.css
+   Authentic 4-Tone Blue Palette (#E4F1FD, #8DC4F0, #1C8BE3, #0C459B)
+   ===================================================================== */
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-canvas);
+  color: var(--ink-body);
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -48px;
+  z-index: 2500;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-blue);
+  color: #FFFFFF;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: top var(--transition-fast);
+}
+
+.skip-link:focus {
+  top: 10px;
+}
+
+/* ── Top Header Bar (56px) ── */
+.arcade-topbar {
+  width: 100%;
+  min-height: 56px;
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--border-hairline);
+  box-shadow: 0 2px 10px rgba(12, 69, 155, 0.05);
+}
+
+.arcade-topbar-inner {
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.arcade-topbar-left,
+.arcade-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.arcade-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--deep-navy);
+  border-radius: 8px;
+  padding: 2px 4px;
+}
+
+.arcade-brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--primary-blue);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(28, 139, 227, 0.28);
+}
+
+.arcade-brand-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--deep-navy);
+  white-space: nowrap;
+}
+
+.arcade-class-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 6px 3px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-control);
+}
+
+.arcade-class-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.arcade-class-select {
+  width: auto;
+  min-width: 132px;
+  max-width: 200px;
+  height: 30px;
+  padding: 2px 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--deep-navy);
+  border: none;
+  background: #FFFFFF;
+}
+
+.arcade-header-btn {
+  height: 36px;
+  padding: 0 13px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ── Main Full-Width Workspace ── */
+.arcade-shell {
+  width: 100%;
+  flex: 1;
+  padding: 28px 28px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.arcade-hero-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.arcade-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: 720px;
+}
+
+.arcade-heading {
+  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--deep-navy);
+  line-height: 1.18;
+}
+
+.arcade-sub {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.arcade-hero-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.arcade-summary-pill {
+  padding: 7px 13px;
+  border-radius: var(--radius-full);
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--deep-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.arcade-reset-btn {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* ── Data-Driven Games Grid ── */
+.arcade-games-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (max-width: 1040px) {
+  .arcade-games-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .arcade-topbar-inner {
+    padding: 8px 14px;
+  }
+
+  .arcade-shell {
+    padding: 20px 14px 28px;
+  }
+
+  .arcade-games-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.arcade-loading-card {
+  grid-column: 1 / -1;
+  padding: 40px 20px;
+  text-align: center;
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.arcade-game-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.arcade-game-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--primary-blue);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.arcade-game-art {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-ice);
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid var(--border-hairline);
+  overflow: hidden;
+}
+
+.arcade-game-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.arcade-game-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.arcade-game-sprites {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.arcade-slot-art-img {
+  height: 112px;
+  width: auto;
+  object-fit: contain;
+}
+
+.arcade-game-body {
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.arcade-game-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.arcade-game-title {
+  font-size: 1.16rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--deep-navy);
+}
+
+.arcade-game-launch {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--primary-blue);
+  white-space: nowrap;
+  transition: transform var(--transition-fast);
+}
+
+.arcade-game-card:hover .arcade-game-launch {
+  transform: translateX(3px);
+}
+
+.arcade-game-desc {
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  line-height: 1.48;
+}
+
+/* ── Footer ── */
+.arcade-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Slide-Over Manage Names & Attendance Drawer ── */
+.arcade-drawer-panel {
+  width: 100%;
+  max-width: 470px;
+  height: 100%;
+  background: var(--surface-card);
+  border-left: 1px solid var(--accent-sky);
+  box-shadow: -12px 0 36px rgba(12, 69, 155, 0.16);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.arcade-drawer-head {
+  padding: 16px 20px;
+  background: var(--bg-ice);
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.arcade-drawer-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.arcade-drawer-title {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--deep-navy);
+}
+
+.arcade-privacy-note {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.arcade-close-btn {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+
+.arcade-drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 20px;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.arcade-drawer-tab {
+  appearance: none;
+  font-family: var(--font-family);
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--deep-navy);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.arcade-drawer-tab:hover {
+  background: var(--bg-ice);
+}
+
+.arcade-drawer-tab.is-active {
+  background: var(--primary-blue);
+  color: #FFFFFF;
+}
+
+.arcade-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px 28px;
+  overscroll-behavior: contain;
+}
+
+.arcade-drawer-panel-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.arcade-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.arcade-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.arcade-field-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--deep-navy);
+}
+
+.arcade-muted-count {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.arcade-crud-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.arcade-mini-btn {
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.arcade-inline-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-ice);
+  border: 1px solid var(--accent-sky);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--deep-navy);
+}
+
+.arcade-inline-box.is-danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.arcade-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.arcade-inline-row .glass-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  font-size: 0.82rem;
+}
+
+.arcade-roster-textarea {
+  min-height: 220px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.arcade-save-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.arcade-save-row .btn-primary {
+  flex: 1;
+}
+
+/* Attendance Panel inside Drawer */
+.arcade-att-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.arcade-att-summary {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--deep-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.arcade-att-hint {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.arcade-att-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.arcade-att-item {
+  display: flex;
+}
+
+.arcade-att-toggle-btn {
+  appearance: none;
+  font-family: var(--font-family);
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: #FFFFFF;
+  color: var(--deep-navy);
+  font-size: 0.86rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.arcade-att-toggle-btn:hover {
+  background: var(--surface-subtle);
+  border-color: var(--accent-sky);
+}
+
+.arcade-att-toggle-btn.is-absent {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.arcade-att-status-pill {
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+  flex-shrink: 0;
+}
+
+.arcade-att-toggle-btn.is-absent .arcade-att-status-pill {
+  background: #FFFFFF;
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade-game-card:hover {
+    transform: none;
+  }
+}

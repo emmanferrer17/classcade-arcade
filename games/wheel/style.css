@@ -1,0 +1,442 @@
+/* =====================================================================
+   Classcade - Spin the Wheel Randomizer
+   Path: /games/wheel/style.css
+   4-Tone Blue Palette (#E4F1FD, #8DC4F0, #1C8BE3, #0C459B)
+   ===================================================================== */
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, #E4F1FD 68%, #CBE4FA 100%);
+  color: var(--text-body);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ── Top HUD Bar ── */
+.wheel-topbar {
+  position: fixed;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.wheel-topbar-left,
+.wheel-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.wheel-pill-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-family);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--deep-navy);
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--accent-sky);
+  border-radius: var(--radius-full);
+  padding: 8px 14px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.wheel-pill-btn:hover,
+.wheel-pill-btn.active {
+  background: var(--primary-blue);
+  border-color: var(--primary-blue);
+  color: #FFFFFF;
+}
+
+.wheel-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--accent-sky);
+  border-radius: var(--radius-full);
+  padding: 6px 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--deep-navy);
+  box-shadow: var(--shadow-sm);
+}
+
+.wheel-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary-blue);
+  flex-shrink: 0;
+}
+
+/* ── Main Centered Wheel Stage ── */
+.wheel-stage {
+  width: 100vw;
+  height: 100vh;
+  padding: 68px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.wheel-stage-title {
+  font-size: clamp(1.25rem, 2.5vw, 1.9rem);
+  font-weight: 800;
+  color: var(--deep-navy);
+  text-align: center;
+  line-height: 1.15;
+}
+
+.wheel-canvas-shell {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 760px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+#wheelCanvas {
+  display: block;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#wheelCanvas.is-spinning {
+  cursor: default;
+}
+
+.wheel-spin-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.wheel-spin-cta {
+  min-width: 210px;
+  padding: 13px 32px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-md);
+}
+
+.wheel-spin-cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.wheel-spin-hint {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ── Collapsible Right-Side Drawer (Closed by Default) ── */
+.wheel-drawer {
+  position: fixed;
+  top: 66px;
+  right: 16px;
+  bottom: 16px;
+  width: min(360px, calc(100vw - 32px));
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--accent-sky);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.wheel-drawer-header {
+  padding: 14px 16px;
+  background: var(--bg-ice);
+  border-bottom: 1px solid var(--accent-sky);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.wheel-drawer-header h2 {
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: var(--deep-navy);
+}
+
+.wheel-drawer-subtitle {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.wheel-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.wheel-drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wheel-section-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--primary-blue);
+}
+
+.wheel-field-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--deep-navy);
+  margin-bottom: 4px;
+}
+
+.wheel-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--bg-ice);
+  border: 1px solid var(--accent-sky);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+}
+
+.wheel-seg-btn {
+  appearance: none;
+  font-family: var(--font-family);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--deep-navy);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  padding: 7px 6px;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.wheel-seg-btn.active {
+  background: var(--primary-blue);
+  color: #FFFFFF;
+}
+
+.wheel-subpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wheel-helper-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.wheel-crud-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 6px;
+}
+
+.wheel-crud-row .btn {
+  padding: 7px 8px;
+  font-size: 0.78rem;
+}
+
+.wheel-form-card {
+  background: var(--bg-ice);
+  border: 1px solid var(--accent-sky);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+
+.wheel-form-card h3 {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--deep-navy);
+}
+
+.wheel-form-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.wheel-entries-textarea {
+  min-height: 112px;
+  font-size: 0.86rem;
+}
+
+.wheel-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--deep-navy);
+  cursor: pointer;
+}
+
+.wheel-form-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.wheel-form-actions .btn {
+  padding: 8px 10px;
+  font-size: 0.82rem;
+}
+
+.wheel-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-ice);
+  border: 1px solid var(--accent-sky);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.wheel-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wheel-switch-text span {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--deep-navy);
+}
+
+.wheel-switch-text small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.wheel-switch-input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary-blue);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.wheel-pool-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--accent-sky);
+  border-radius: var(--radius-sm);
+}
+
+.wheel-pool-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.wheel-pool-stats strong {
+  color: var(--deep-navy);
+}
+
+/* ── Winner Announcement Modal ── */
+.winner-modal-panel {
+  max-width: 460px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.winner-modal-panel h2 {
+  margin-bottom: 0;
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.winner-announcement-name {
+  width: 100%;
+  padding: 18px 16px;
+  background: var(--bg-ice);
+  border: 2px solid var(--primary-blue);
+  border-radius: var(--radius-md);
+  font-size: clamp(1.5rem, 4vw, 2.3rem);
+  font-weight: 800;
+  color: var(--deep-navy);
+  line-height: 1.2;
+  word-break: break-word;
+}
+
+.winner-modal-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.winner-modal-actions .btn {
+  padding: 11px 16px;
+  font-size: 0.96rem;
+}
+
+body.is-embedded #backToHubBtn {
+  display: none;
+}

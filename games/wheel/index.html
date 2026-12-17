@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spin the Wheel – Classcade</title>
+  <meta name="description" content="Classroom Spin the Wheel randomizer synced with daily attendance and reusable custom wheel presets." />
+  <meta name="theme-color" content="#1C8BE3" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/fish_shape1.svg" />
+  <link rel="stylesheet" href="../../shared/style.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Top Navigation HUD -->
+  <header class="wheel-topbar">
+    <div class="wheel-topbar-left">
+      <a href="../../" class="wheel-pill-btn" id="backToHubBtn">Back to Hub</a>
+      <div class="wheel-status-pill" aria-live="polite">
+        <span class="wheel-status-dot" aria-hidden="true"></span>
+        <span id="wheelSourceStatusText">Section: Sample Class</span>
+        <span class="badge badge-blue" id="wheelRemainingBadge">0 Remaining</span>
+      </div>
+    </div>
+
+    <div class="wheel-topbar-right">
+      <button type="button" class="wheel-pill-btn" id="wheelMuteBtn" aria-pressed="false">Sound: On</button>
+      <button type="button" class="wheel-pill-btn" id="toggleWheelDrawerBtn" aria-expanded="false" aria-controls="wheelDrawer">
+        Settings &amp; Wheels
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Full-Viewport Wheel Stage -->
+  <main class="wheel-stage" id="wheelStage">
+    <h1 class="wheel-stage-title hidden" id="wheelStageTitle">Spin the Wheel</h1>
+
+    <div class="wheel-canvas-shell" id="wheelCanvasShell">
+      <canvas id="wheelCanvas" aria-label="Spin the Wheel canvas"></canvas>
+    </div>
+
+    <div class="wheel-spin-dock">
+      <button type="button" id="spinWheelBtn" class="btn btn-primary wheel-spin-cta">Spin Wheel</button>
+      <div class="wheel-spin-hint" id="wheelSpinHint">Ready to spin</div>
+    </div>
+  </main>
+
+  <!-- Collapsible Right-Side Settings & Custom Wheel Drawer (Closed by Default) -->
+  <aside id="wheelDrawer" class="glass-panel wheel-drawer hidden" aria-label="Wheel Settings and Custom Wheels">
+    <div class="wheel-drawer-header">
+      <div>
+        <h2>Wheel Settings</h2>
+        <p class="wheel-drawer-subtitle">Choose roster or custom wheel presets</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-icon" id="closeWheelDrawerBtn" aria-label="Close drawer">X</button>
+    </div>
+
+    <div class="wheel-drawer-body">
+      <!-- Source Switcher -->
+      <section class="wheel-drawer-section">
+        <label class="wheel-section-label">Wheel Source</label>
+        <div class="wheel-segmented" role="group" aria-label="Wheel source type">
+          <button type="button" class="wheel-seg-btn active" id="sourceRosterBtn" data-source="roster">
+            Active Section Roster
+          </button>
+          <button type="button" class="wheel-seg-btn" id="sourceCustomBtn" data-source="custom">
+            Custom Wheels
+          </button>
+        </div>
+
+        <div id="rosterSourcePanel" class="wheel-subpanel">
+          <label class="wheel-field-label" for="wheelSectionSelect">Active Section</label>
+          <select id="wheelSectionSelect" class="glass-select" aria-label="Active Section"></select>
+          <p class="wheel-helper-note">Automatically synced with Daily Attendance. Absent students are excluded.</p>
+        </div>
+
+        <div id="customSourcePanel" class="wheel-subpanel hidden">
+          <label class="wheel-field-label" for="wheelCustomSelect">Saved Custom Wheel</label>
+          <select id="wheelCustomSelect" class="glass-select" aria-label="Select Custom Wheel"></select>
+          <div class="wheel-crud-row">
+            <button type="button" id="newCustomWheelBtn" class="btn btn-primary">New Wheel</button>
+            <button type="button" id="editCustomWheelBtn" class="btn btn-secondary">Edit</button>
+            <button type="button" id="deleteCustomWheelBtn" class="btn btn-danger">Delete</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inline Custom Wheel Editor Form -->
+      <section id="customWheelFormSection" class="wheel-drawer-section wheel-form-card hidden" aria-label="Custom Wheel Editor">
+        <h3 id="customWheelFormTitle">Create Custom Wheel</h3>
+
+        <div class="wheel-form-field">
+          <label class="wheel-field-label" for="customWheelNameInput">Wheel Name</label>
+          <input type="text" id="customWheelNameInput" class="glass-input" placeholder="e.g. Recitation Points" maxlength="60" />
+        </div>
+
+        <div class="wheel-form-field">
+          <label class="wheel-field-label" for="customWheelEntriesInput">Entries (one per line)</label>
+          <textarea id="customWheelEntriesInput" class="glass-textarea wheel-entries-textarea" rows="6" placeholder="20 Pesos&#10;50 Pesos&#10;100 Pesos&#10;Bonus +20"></textarea>
+        </div>
+
+        <label class="wheel-toggle-row" for="customWheelRemoveChk">
+          <span>Remove winner after spin by default</span>
+          <input type="checkbox" id="customWheelRemoveChk" />
+        </label>
+
+        <div class="wheel-form-actions">
+          <button type="button" id="saveCustomWheelBtn" class="btn btn-primary">Save Wheel</button>
+          <button type="button" id="cancelCustomWheelBtn" class="btn btn-secondary">Cancel</button>
+        </div>
+      </section>
+
+      <!-- Winner Behavior & Pool Status -->
+      <section class="wheel-drawer-section">
+        <label class="wheel-section-label">Winner Behavior</label>
+
+        <label class="wheel-switch-row" for="removeWinnerToggle">
+          <div class="wheel-switch-text">
+            <span>Remove Winner After Spin</span>
+            <small>Hide picked entry until pool is reset</small>
+          </div>
+          <input type="checkbox" id="removeWinnerToggle" class="wheel-switch-input" />
+        </label>
+
+        <div class="wheel-pool-box">
+          <div class="wheel-pool-stats">
+            <span>Picked: <strong id="wheelPickedCount">0</strong></span>
+            <span>Remaining: <strong id="wheelPoolRemainingCount">0</strong></span>
+          </div>
+          <button type="button" id="resetWheelPoolBtn" class="btn btn-secondary" style="width: 100%;">
+            Reset Pool
+          </button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Winner Announcement Modal -->
+  <div id="winnerModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="winnerModalTitle">
+    <div class="modal-panel winner-modal-panel">
+      <span class="badge badge-blue" id="winnerModalSourceBadge">Spin Result</span>
+      <h2 id="winnerModalTitle">Selected</h2>
+      <div class="winner-announcement-name" id="winnerAnnouncementName">Winner</div>
+      <div class="modal-buttons winner-modal-actions">
+        <button type="button" id="dismissWinnerBtn" class="btn btn-secondary">Dismiss</button>
+        <button type="button" id="spinAgainWinnerBtn" class="btn btn-primary">Spin Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Custom Wheel Confirmation Modal -->
+  <div id="deleteWheelModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="deleteWheelModalTitle">
+    <div class="modal-panel">
+      <h2 id="deleteWheelModalTitle">Delete Custom Wheel</h2>
+      <p id="deleteWheelModalText">Delete this custom wheel permanently?</p>
+      <div class="modal-buttons">
+        <button type="button" id="cancelDeleteWheelBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirmDeleteWheelBtn" class="btn btn-danger">Delete Wheel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>window.CLASSCADE_STATIC_ARCADE = true;</script>
+  <script src="../../shared/store.js"></script>
+  <script src="../../shared/audio.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if (!window.CLASSCADE_STATIC_ARCADE && 'serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('../../sw.js').catch((err) => {
+          console.warn('[Classcade] Service worker registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

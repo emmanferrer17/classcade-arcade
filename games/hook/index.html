@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClassFish – Gamified Recitation Picker</title>
+  <meta name="description" content="A gamified classroom recitation picker with an ocean canvas, fish for each student, and a hook mechanic to randomly select students." />
+  <meta name="theme-color" content="#1C8BE3" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/fish_shape1.svg" />
+  <link rel="stylesheet" href="../../shared/style.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- GAMEPLAY CONTAINER -->
+  <div id="gameplayContainer">
+
+    <!-- Canvas Overlay Controls (Top-Left HUD) -->
+    <div id="canvasOverlayControls">
+      <a href="../../" class="canvas-overlay-btn" id="overlayBackHubBtn">← Back to Hub</a>
+      <span class="overlay-theme-tag" id="overlayCurrentThemeBadge">Ocean Reef</span>
+      <div class="overlay-stats-pill" id="catchStats" aria-live="polite">
+        <span>Caught: <strong id="caughtCount">0</strong></span>
+        <span class="stats-sep" aria-hidden="true">|</span>
+        <span>Remaining: <strong id="remainingCount">0</strong></span>
+      </div>
+    </div>
+
+    <!-- Top-Right Toggle Button (Matches Slot Machine Drawer Pattern) -->
+    <div id="topRightControls">
+      <button type="button" id="toggleSidebarBtn" class="canvas-overlay-btn" aria-expanded="false" aria-controls="sidebar">
+        Roster &amp; Settings
+      </button>
+    </div>
+
+    <!-- Full-screen Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- SIDEBAR (Collapsible Right Drawer, Closed by Default) -->
+    <aside id="sidebar" class="glass-panel right-drawer hidden" aria-label="Roster and Game Settings">
+      <div id="sidebar-header">
+        <div class="sidebar-header-top">
+          <div>
+            <h1 id="app-title">🐠 ClassFish</h1>
+            <p id="app-subtitle">Recitation Picker</p>
+          </div>
+          <button type="button" id="closeSidebarBtn" class="sidebar-close-btn" aria-label="Close panel">✕</button>
+        </div>
+        <div style="margin-top: 8px;">
+          <a href="../../" class="hub-back-link">← Back to Arcade Hub</a>
+        </div>
+      </div>
+
+      <!-- Section Selector -->
+      <section class="sidebar-section">
+        <label class="section-label" for="tankSelect">🪣 Active Section</label>
+        <div class="row-group">
+          <select id="tankSelect" class="glass-input">
+            <option value="Sample Class">Sample Class</option>
+          </select>
+          <button id="addTankBtn" class="icon-btn" title="Add new section">＋</button>
+          <button id="renameTankBtn" class="icon-btn" title="Rename active section">✏️</button>
+          <button id="deleteTankBtn" class="icon-btn icon-btn-danger" title="Delete active section">🗑️</button>
+        </div>
+      </section>
+
+      <!-- Student Input -->
+      <section class="sidebar-section">
+        <label class="section-label" for="studentInput">📋 Student Roster</label>
+        <textarea
+          id="studentInput"
+          class="glass-input"
+          placeholder="Paste student names here&#10;(one per line)"
+          rows="5"
+        ></textarea>
+        <button id="saveTankBtn" class="btn-primary">💾 Save Section</button>
+      </section>
+
+      <!-- Student List -->
+      <section class="sidebar-section" id="studentListSection">
+        <label class="section-label">🐟 Students in Section
+          <span id="studentCount" class="badge">0</span>
+        </label>
+        <ul id="studentList" class="student-list"></ul>
+      </section>
+
+      <!-- Controls -->
+      <section class="sidebar-section controls-section">
+        <label class="section-label">⚙️ Controls</label>
+
+        <label class="toggle-row" for="soundToggle">
+          <span id="soundLabel">🔊 Sound & Music</span>
+          <input type="checkbox" id="soundToggle" checked />
+          <span class="toggle-switch"></span>
+        </label>
+
+        <label class="toggle-row" for="showNames">
+          <span>Show Names on Items</span>
+          <input type="checkbox" id="showNames" checked />
+          <span class="toggle-switch"></span>
+        </label>
+
+        <div class="slider-row">
+          <span>🔍 Zoom</span>
+          <input type="range" id="zoomSlider" min="1" max="2.5" step="0.05" value="1" />
+          <span id="zoomValue">1.0×</span>
+        </div>
+
+        <div class="slider-row">
+          <span>⚡ Speed</span>
+          <input type="range" id="fishSpeedSlider" min="1" max="10" step="1" value="4" />
+          <span id="fishSpeedValue">4</span>
+        </div>
+
+        <div class="slider-row">
+          <span>💨 Dodge</span>
+          <input type="range" id="dodgeSpeedSlider" min="1" max="10" step="1" value="4" />
+          <span id="dodgeSpeedValue">4</span>
+        </div>
+
+        <div class="slider-row">
+          <span>🎣 Swing</span>
+          <input type="range" id="swingSpeedSlider" min="1" max="10" step="1" value="4" />
+          <span id="swingSpeedValue">4</span>
+        </div>
+
+        <label class="toggle-row" for="autoPan">
+          <span>🤖 Auto-Pan Base</span>
+          <input type="checkbox" id="autoPan" />
+          <span class="toggle-switch"></span>
+        </label>
+
+        <div id="autoPanControls" class="slider-row hidden">
+          <span>🚀 Speed</span>
+          <input type="range" id="autoPanSpeedSlider" min="1" max="10" step="1" value="3" />
+          <span id="autoPanSpeedValue">3</span>
+        </div>
+      </section>
+
+      <!-- Action Buttons -->
+      <section class="sidebar-section">
+        <button id="shuffleBtn" class="btn-secondary">🌊 Shuffle / Scare</button>
+      </section>
+    </aside>
+
+  </div><!-- /#gameplayContainer -->
+
+  <!-- LOADING SCREEN -->
+  <div id="loadingScreen" style="display: none;">
+    <div id="loadingContent">
+      <div id="loadingSpinner"></div>
+      <p>Loading theme assets…</p>
+    </div>
+  </div>
+
+  <!-- CATCH MODAL -->
+  <div id="catchModal" class="modal-overlay hidden">
+    <div id="catchModalContent" class="glass-panel modal-panel catch-modal-panel">
+      <div id="modalFishPreview"></div>
+      <h2 id="modalTitle">You caught…</h2>
+      <h1 id="modalName">Student Name</h1>
+      <div id="modalButtons">
+        <button id="modalHookAgainBtn" class="btn-primary">🎣 Hook Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD SECTION MODAL -->
+  <div id="addTankModal" class="modal-overlay hidden">
+    <div id="addTankContent" class="glass-panel modal-panel">
+      <h2>🪣 New Section</h2>
+      <p>Enter a name for the new section:</p>
+      <input type="text" id="newTankName" class="glass-input" placeholder="e.g. Section Coral" maxlength="30" />
+      <div id="modalButtons" class="modal-buttons">
+        <button id="confirmAddTank" class="btn-primary">Create Section</button>
+        <button id="cancelAddTank" class="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RENAME SECTION MODAL -->
+  <div id="renameTankModal" class="modal-overlay hidden">
+    <div id="renameTankContent" class="glass-panel modal-panel">
+      <h2>✏️ Rename Section</h2>
+      <p>Enter a new name for the section:</p>
+      <input type="text" id="renameTankName" class="glass-input" placeholder="e.g. Section Coral" maxlength="30" />
+      <div class="modal-buttons">
+        <button id="confirmRenameTank" class="btn-primary">Save Name</button>
+        <button id="cancelRenameTank" class="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE SECTION MODAL -->
+  <div id="deleteTankModal" class="modal-overlay hidden">
+    <div id="deleteTankContent" class="glass-panel modal-panel">
+      <h2>🗑️ Delete Section</h2>
+      <p id="deleteTankMessage">Are you sure you want to delete this section?</p>
+      <div class="modal-buttons">
+        <button id="confirmDeleteTank" class="btn-danger">Delete Section</button>
+        <button id="cancelDeleteTank" class="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>window.CLASSCADE_STATIC_ARCADE = true;</script>
+  <script src="../../shared/store.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if (!window.CLASSCADE_STATIC_ARCADE && 'serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('../../sw.js').catch((err) => {
+          console.warn('[Classcade] Service worker registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
