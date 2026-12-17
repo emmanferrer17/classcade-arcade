@@ -613,6 +613,96 @@ body.settings-open.roster-open .slots-viewport {
   font-size: 0.76rem;
 }
 
+.slots-text-link-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  font-family: var(--font-family);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary-blue);
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.slots-text-link-btn:hover {
+  background: var(--bg-ice);
+  color: var(--deep-navy);
+}
+
+.slots-bulk-textarea {
+  min-height: 92px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.slots-paste-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.slots-detected-count {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--deep-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.slots-comma-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-body);
+  cursor: pointer;
+  user-select: none;
+}
+
+.slots-comma-toggle input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--primary-blue);
+  cursor: pointer;
+}
+
+.slots-comma-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: -4px;
+  line-height: 1.35;
+}
+
+.slots-paste-status {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-ice);
+  border: 1px solid var(--accent-sky);
+  color: var(--deep-navy);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.slots-paste-status.hidden {
+  display: none;
+}
+
+.slots-bulk-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.slots-bulk-actions .btn {
+  padding: 7px 10px;
+  font-size: 0.78rem;
+}
+
 .roster-student-list {
   list-style: none;
   display: flex;

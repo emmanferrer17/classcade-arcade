@@ -865,5 +865,100 @@ input[type="range"]::-moz-range-thumb {
   backdrop-filter: blur(8px);
 }
 
+/* ── Smart Bulk-Paste Roster Controls ── */
+.hook-mini-btn {
+  padding: 8px 14px;
+  font-size: 0.82rem;
+  width: auto !important;
+  flex-shrink: 0;
+}
+
+.hook-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hook-link-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: #8DC4F0;
+  font-family: var(--font);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.hook-link-btn:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hook-paste-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hook-detected-count {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #E4F1FD;
+  font-variant-numeric: tabular-nums;
+}
+
+.hook-comma-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.hook-comma-toggle input {
+  width: 14px;
+  height: 14px;
+  accent-color: #1C8BE3;
+  cursor: pointer;
+}
+
+.hook-comma-hint {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+  margin-top: -5px;
+  line-height: 1.35;
+}
+
+.hook-paste-status {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(28, 139, 227, 0.22);
+  border: 1px solid rgba(141, 196, 240, 0.55);
+  color: #E4F1FD;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.hook-paste-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.hook-paste-actions button {
+  padding: 9px 10px;
+  font-size: 0.82rem;
+}
+
 /* ── Misc Utility ── */
 .hidden { display: none !important; }

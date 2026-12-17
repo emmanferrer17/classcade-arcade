@@ -276,6 +276,122 @@ html, body {
   line-height: 1.4;
 }
 
+.wheel-roster-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.wheel-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wheel-quick-row .glass-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: 0.82rem;
+}
+
+.wheel-mini-btn {
+  padding: 7px 12px;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
+.wheel-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.wheel-text-link-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  font-family: var(--font-family);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary-blue);
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.wheel-text-link-btn:hover {
+  background: var(--bg-ice);
+  color: var(--deep-navy);
+}
+
+.wheel-bulk-textarea {
+  min-height: 92px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.wheel-paste-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wheel-detected-count {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--deep-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.wheel-comma-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-body);
+  cursor: pointer;
+  user-select: none;
+}
+
+.wheel-comma-toggle input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--primary-blue);
+  cursor: pointer;
+}
+
+.wheel-comma-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: -3px;
+  line-height: 1.35;
+}
+
+.wheel-paste-status {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-ice);
+  border: 1px solid var(--accent-sky);
+  color: var(--deep-navy);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.wheel-bulk-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 .wheel-crud-row {
   display: grid;
   grid-template-columns: 1.3fr 1fr 1fr;

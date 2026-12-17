@@ -64,16 +64,46 @@
         </div>
       </section>
 
-      <!-- Student Input -->
+      <!-- Quick Add Student -->
       <section class="sidebar-section">
-        <label class="section-label" for="studentInput">📋 Student Roster</label>
+        <label class="section-label" for="hookQuickAddInput">Quick Add Student</label>
+        <div class="row-group">
+          <input
+            type="text"
+            id="hookQuickAddInput"
+            class="glass-input"
+            autocomplete="off"
+            placeholder="Type one name or paste a list…"
+          />
+          <button type="button" id="hookQuickAddBtn" class="btn-primary hook-mini-btn">Add</button>
+        </div>
+      </section>
+
+      <!-- Bulk Paste Student Input -->
+      <section class="sidebar-section">
+        <div class="hook-label-row">
+          <label class="section-label" for="studentInput" style="margin: 0;">Bulk Paste Roster</label>
+          <button type="button" id="hookLoadCurrentBtn" class="hook-link-btn">Load Current</button>
+        </div>
         <textarea
           id="studentInput"
           class="glass-input"
-          placeholder="Paste student names here&#10;(one per line)"
+          placeholder="Paste names from Messenger, Notes, or Excel — numbered lists and headers are cleaned automatically"
           rows="5"
         ></textarea>
-        <button id="saveTankBtn" class="btn-primary">💾 Save Section</button>
+        <div class="hook-paste-meta">
+          <span id="hookDetectedCount" class="hook-detected-count">0 names detected</span>
+          <label class="hook-comma-toggle" for="hookSplitCommasChk">
+            <input type="checkbox" id="hookSplitCommasChk" />
+            <span>Split by commas</span>
+          </label>
+        </div>
+        <p class="hook-comma-hint">Turn on only for lists like: Juan, Maria, Pedro</p>
+        <div id="hookPasteStatus" class="hook-paste-status hidden" role="status" aria-live="polite"></div>
+        <div class="hook-paste-actions">
+          <button type="button" id="addTankStudentsBtn" class="btn-primary">Add to List</button>
+          <button type="button" id="saveTankBtn" class="btn-secondary">Replace List</button>
+        </div>
       </section>
 
       <!-- Student List -->

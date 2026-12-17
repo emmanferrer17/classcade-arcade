@@ -132,20 +132,44 @@
           </div>
 
           <div class="arcade-field-group">
+            <label class="arcade-field-label" for="drawerQuickAddInput">Quick Add Student</label>
+            <div class="arcade-inline-row">
+              <input
+                type="text"
+                id="drawerQuickAddInput"
+                class="glass-input"
+                autocomplete="off"
+                placeholder="Type one name or paste a list…"
+              />
+              <button type="button" id="drawerQuickAddBtn" class="btn btn-primary arcade-mini-btn">Add</button>
+            </div>
+          </div>
+
+          <div class="arcade-field-group">
             <div class="arcade-label-row">
-              <label class="arcade-field-label" for="drawerRosterTextarea">Student Names (one per line)</label>
-              <span id="drawerRosterLineCount" class="arcade-muted-count">0 names</span>
+              <label class="arcade-field-label" for="drawerRosterTextarea">Bulk Paste Names</label>
+              <button type="button" id="drawerLoadCurrentBtn" class="arcade-text-link-btn">Load Current (<span id="drawerCurrentRosterCount">0</span>)</button>
             </div>
             <textarea
               id="drawerRosterTextarea"
               class="glass-textarea arcade-roster-textarea"
               autocomplete="off"
-              placeholder="Paste student names here, one per line…"
+              placeholder="Paste names from Messenger, Notes, or Excel — numbered lists and headers are cleaned automatically"
             ></textarea>
-            <div class="arcade-save-row">
-              <button type="button" id="drawerSaveNamesBtn" class="btn btn-primary">Save Names</button>
-              <button type="button" id="drawerResetPickedBtn" class="btn btn-secondary">Reset Picked</button>
+            <div class="arcade-paste-meta">
+              <span id="drawerRosterLineCount" class="arcade-detected-count">0 names detected</span>
+              <label class="arcade-comma-toggle" for="drawerSplitCommasChk">
+                <input type="checkbox" id="drawerSplitCommasChk" />
+                <span>Split by commas</span>
+              </label>
             </div>
+            <p class="arcade-comma-hint">Turn on only for lists like: Juan, Maria, Pedro</p>
+            <div id="drawerPasteStatus" class="arcade-paste-status hidden" hidden role="status" aria-live="polite"></div>
+            <div class="arcade-save-row">
+              <button type="button" id="drawerAddNamesBtn" class="btn btn-primary">Add to List</button>
+              <button type="button" id="drawerReplaceNamesBtn" class="btn btn-secondary">Replace List</button>
+            </div>
+            <button type="button" id="drawerResetPickedBtn" class="btn btn-secondary arcade-reset-drawer-btn">Reset Picked Counters</button>
           </div>
         </div>
 

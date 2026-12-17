@@ -515,19 +515,96 @@ body {
 }
 
 .arcade-roster-textarea {
-  min-height: 220px;
+  min-height: 185px;
   font-size: 0.86rem;
   line-height: 1.5;
 }
 
-.arcade-save-row {
+.arcade-text-link-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  font-family: var(--font-family);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--primary-blue);
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.arcade-text-link-btn:hover {
+  background: var(--bg-ice);
+  color: var(--deep-navy);
+}
+
+.arcade-paste-meta {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.arcade-detected-count {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--deep-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.arcade-comma-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-body);
+  cursor: pointer;
+  user-select: none;
+}
+
+.arcade-comma-toggle input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary-blue);
+  cursor: pointer;
+}
+
+.arcade-comma-hint {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  margin-top: -4px;
+  line-height: 1.35;
+}
+
+.arcade-paste-status {
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-ice);
+  border: 1px solid var(--accent-sky);
+  color: var(--deep-navy);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.arcade-paste-status.is-success {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}
+
+.arcade-save-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
-.arcade-save-row .btn-primary {
-  flex: 1;
+.arcade-reset-drawer-btn {
+  width: 100%;
+  font-size: 0.8rem;
+  padding: 7px 12px;
 }
 
 /* Attendance Panel inside Drawer */

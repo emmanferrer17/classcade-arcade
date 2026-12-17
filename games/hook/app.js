@@ -73,6 +73,13 @@ const studentInput = document.getElementById('studentInput');
 const saveTankBtn = document.getElementById('saveTankBtn');
 const studentList = document.getElementById('studentList');
 const studentCount = document.getElementById('studentCount');
+const hookQuickAddInput = document.getElementById('hookQuickAddInput');
+const hookQuickAddBtn = document.getElementById('hookQuickAddBtn');
+const hookLoadCurrentBtn = document.getElementById('hookLoadCurrentBtn');
+const hookDetectedCount = document.getElementById('hookDetectedCount');
+const hookSplitCommasChk = document.getElementById('hookSplitCommasChk');
+const hookPasteStatus = document.getElementById('hookPasteStatus');
+const addTankStudentsBtn = document.getElementById('addTankStudentsBtn');
 const showNamesChk = document.getElementById('showNames');
 const soundToggle = document.getElementById('soundToggle');
 const soundLabel = document.getElementById('soundLabel');
@@ -2185,9 +2192,8 @@ function loadTank(name) {
   }
   tankSelect.value = activeTank;
 
-  // Keep full saved roster in textarea so editing never deletes absent students
+  // Keep full saved roster intact; Load Current pulls it into the editor on demand
   const fullRoster = window.ArcadeStore ? window.ArcadeStore.getStudents(activeTank) : (tankData[activeTank] || []);
-  studentInput.value = (fullRoster || []).map(s => s.name).join('\n');
 
   // Build swimming fish exclusively from today's present students
   const presentRoster = window.ArcadeStore
@@ -2224,11 +2230,86 @@ function assignGoldenHues(students) {
   });
 }
 
+function parseHookRawNames(rawText, splitCommas = false) {
+  if (window.ArcadeStore && typeof window.ArcadeStore.parseNameList === 'function') {
+    return window.ArcadeStore.parseNameList(rawText, { splitCommas });
+  }
+  return String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+}
+
+function updateHookDetectedCount() {
+  if (!hookDetectedCount || !studentInput) return;
+  const splitCommas = Boolean(hookSplitCommasChk && hookSplitCommasChk.checked);
+  const parsed = parseHookRawNames(studentInput.value, splitCommas);
+  hookDetectedCount.textContent = `${parsed.length} name${parsed.length === 1 ? '' : 's'} detected`;
+}
+
+function showHookPasteStatus(message) {
+  if (!hookPasteStatus) return;
+  if (!message) {
+    hookPasteStatus.textContent = '';
+    hookPasteStatus.classList.add('hidden');
+    return;
+  }
+  hookPasteStatus.textContent = message;
+  hookPasteStatus.classList.remove('hidden');
+}
+
+function formatHookBatchMsg(result, sourceLabel = '') {
+  const suffix = sourceLabel ? ` ${sourceLabel}` : '';
+  if (result.added > 0 && result.skipped > 0) {
+    return `Added ${result.added} name${result.added === 1 ? '' : 's'}${suffix} (skipped ${result.skipped} duplicate${result.skipped === 1 ? '' : 's'}).`;
+  }
+  if (result.added > 0) {
+    return `Added ${result.added} name${result.added === 1 ? '' : 's'}${suffix}.`;
+  }
+  if (result.skipped > 0) {
+    return `Skipped ${result.skipped} duplicate${result.skipped === 1 ? '' : 's'} — all names are already in this section.`;
+  }
+  return 'No valid student names detected.';
+}
+
+function appendHookNames(parsedNames, sourceLabel = '') {
+  if (!parsedNames || parsedNames.length === 0) {
+    showHookPasteStatus('No valid student names detected.');
+    return;
+  }
+  let res;
+  if (window.ArcadeStore && typeof window.ArcadeStore.addStudents === 'function') {
+    res = window.ArcadeStore.addStudents(activeTank, parsedNames);
+  } else {
+    const existing = tankData[activeTank] || [];
+    const seen = new Set(existing.map(s => (s.name || '').trim().toLowerCase()));
+    let added = 0;
+    let skipped = 0;
+    parsedNames.forEach((name) => {
+      const key = name.toLowerCase();
+      if (seen.has(key)) {
+        skipped += 1;
+        return;
+      }
+      seen.add(key);
+      existing.push({
+        name,
+        hue: 0,
+        sat: 2.2,
+        lit: 1.1,
+        shapeKey: ['fish1', 'fish2', 'fish3'][randInt(0, 3)],
+        absent: false,
+      });
+      added += 1;
+    });
+    assignGoldenHues(existing);
+    tankData[activeTank] = existing;
+    res = { added, skipped, total: existing.length };
+  }
+  showHookPasteStatus(formatHookBatchMsg(res, sourceLabel));
+  loadTank(activeTank);
+}
+
 function saveTank() {
-  const lines = studentInput.value
-    .split('\n')
-    .map(l => l.trim())
-    .filter(l => l.length > 0);
+  const splitCommas = Boolean(hookSplitCommasChk && hookSplitCommasChk.checked);
+  const lines = parseHookRawNames(studentInput.value, splitCommas);
 
   if (window.ArcadeStore) {
     window.ArcadeStore.setTankStudents(activeTank, lines);
@@ -2249,6 +2330,9 @@ function saveTank() {
     assignGoldenHues(newStudents);
     tankData[activeTank] = newStudents;
   }
+  studentInput.value = '';
+  updateHookDetectedCount();
+  showHookPasteStatus(`Replaced "${activeTank}" with ${lines.length} name${lines.length === 1 ? '' : 's'}.`);
   loadTank(activeTank);
 }
 
@@ -2637,7 +2721,74 @@ deleteTankModal.addEventListener('click', e => {
   if (e.target === deleteTankModal) deleteTankModal.classList.add('hidden');
 });
 
-// Save tank
+// Quick Add Student (supports single-line multi-name paste interception)
+function handleHookQuickAdd() {
+  if (!hookQuickAddInput) return;
+  const parsed = parseHookRawNames(hookQuickAddInput.value, false);
+  if (parsed.length === 0) return;
+  playClickSound();
+  hookQuickAddInput.value = '';
+  appendHookNames(parsed);
+  hookQuickAddInput.focus();
+}
+
+if (hookQuickAddBtn) {
+  hookQuickAddBtn.addEventListener('click', handleHookQuickAdd);
+}
+if (hookQuickAddInput) {
+  hookQuickAddInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleHookQuickAdd();
+    }
+  });
+  hookQuickAddInput.addEventListener('paste', (e) => {
+    const pasted = e.clipboardData ? e.clipboardData.getData('text') : '';
+    const parsed = parseHookRawNames(pasted, false);
+    if (parsed.length >= 2) {
+      e.preventDefault();
+      playClickSound();
+      hookQuickAddInput.value = '';
+      appendHookNames(parsed, 'from clipboard');
+    }
+  });
+}
+
+if (hookLoadCurrentBtn) {
+  hookLoadCurrentBtn.addEventListener('click', () => {
+    playClickSound();
+    const fullRoster = window.ArcadeStore ? window.ArcadeStore.getStudents(activeTank) : (tankData[activeTank] || []);
+    studentInput.value = (fullRoster || []).map(s => s.name).join('\n');
+    updateHookDetectedCount();
+    showHookPasteStatus(`Loaded ${fullRoster.length} current name${fullRoster.length === 1 ? '' : 's'} into the editor.`);
+    studentInput.focus();
+  });
+}
+
+if (studentInput) {
+  studentInput.addEventListener('input', updateHookDetectedCount);
+}
+if (hookSplitCommasChk) {
+  hookSplitCommasChk.addEventListener('change', updateHookDetectedCount);
+}
+
+// Add to List (append without wiping)
+if (addTankStudentsBtn) {
+  addTankStudentsBtn.addEventListener('click', () => {
+    playClickSound();
+    const splitCommas = Boolean(hookSplitCommasChk && hookSplitCommasChk.checked);
+    const parsed = parseHookRawNames(studentInput.value, splitCommas);
+    if (parsed.length === 0) {
+      showHookPasteStatus('Paste or type student names above first.');
+      return;
+    }
+    studentInput.value = '';
+    updateHookDetectedCount();
+    appendHookNames(parsed);
+  });
+}
+
+// Replace List (save tank)
 saveTankBtn.addEventListener('click', () => {
   playClickSound();
   saveTank();

@@ -196,6 +196,15 @@
   const rosterSourcePanel = document.getElementById('rosterSourcePanel');
   const customSourcePanel = document.getElementById('customSourcePanel');
   const wheelSectionSelect = document.getElementById('wheelSectionSelect');
+  const wheelQuickAddInput = document.getElementById('wheelQuickAddInput');
+  const wheelQuickAddBtn = document.getElementById('wheelQuickAddBtn');
+  const wheelLoadCurrentBtn = document.getElementById('wheelLoadCurrentBtn');
+  const wheelBulkPasteInput = document.getElementById('wheelBulkPasteInput');
+  const wheelDetectedCount = document.getElementById('wheelDetectedCount');
+  const wheelSplitCommasChk = document.getElementById('wheelSplitCommasChk');
+  const wheelPasteStatus = document.getElementById('wheelPasteStatus');
+  const wheelAddListBtn = document.getElementById('wheelAddListBtn');
+  const wheelReplaceListBtn = document.getElementById('wheelReplaceListBtn');
   const wheelCustomSelect = document.getElementById('wheelCustomSelect');
   const newCustomWheelBtn = document.getElementById('newCustomWheelBtn');
   const editCustomWheelBtn = document.getElementById('editCustomWheelBtn');
@@ -205,7 +214,12 @@
   const customWheelFormSection = document.getElementById('customWheelFormSection');
   const customWheelFormTitle = document.getElementById('customWheelFormTitle');
   const customWheelNameInput = document.getElementById('customWheelNameInput');
+  const customWheelQuickEntryInput = document.getElementById('customWheelQuickEntryInput');
+  const customWheelQuickEntryBtn = document.getElementById('customWheelQuickEntryBtn');
   const customWheelEntriesInput = document.getElementById('customWheelEntriesInput');
+  const customWheelDetectedCount = document.getElementById('customWheelDetectedCount');
+  const customWheelSplitCommasChk = document.getElementById('customWheelSplitCommasChk');
+  const customWheelPasteStatus = document.getElementById('customWheelPasteStatus');
   const customWheelRemoveChk = document.getElementById('customWheelRemoveChk');
   const saveCustomWheelBtn = document.getElementById('saveCustomWheelBtn');
   const cancelCustomWheelBtn = document.getElementById('cancelCustomWheelBtn');
@@ -823,6 +837,53 @@
     }
   }
 
+  function parseWheelNames(rawText, splitCommas = false) {
+    if (window.ArcadeStore && typeof window.ArcadeStore.parseNameList === 'function') {
+      return window.ArcadeStore.parseNameList(rawText, { splitCommas });
+    }
+    return String(rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  }
+
+  function showInlineStatus(el, msg) {
+    if (!el) return;
+    if (!msg) {
+      el.textContent = '';
+      el.classList.add('hidden');
+      return;
+    }
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  function formatWheelBatchMsg(result, sourceLabel = '', noun = 'name') {
+    const suffix = sourceLabel ? ` ${sourceLabel}` : '';
+    const plural = (n) => (n === 1 ? noun : (noun === 'entry' ? 'entries' : `${noun}s`));
+    if (result.added > 0 && result.skipped > 0) {
+      return `Added ${result.added} ${plural(result.added)}${suffix} (skipped ${result.skipped} duplicate${result.skipped === 1 ? '' : 's'}).`;
+    }
+    if (result.added > 0) {
+      return `Added ${result.added} ${plural(result.added)}${suffix}.`;
+    }
+    if (result.skipped > 0) {
+      return `Skipped ${result.skipped} duplicate${result.skipped === 1 ? '' : 's'} — all ${plural(2)} are already in this list.`;
+    }
+    return `No valid ${plural(2)} detected.`;
+  }
+
+  function updateWheelRosterDetectedCount() {
+    if (!wheelBulkPasteInput || !wheelDetectedCount) return;
+    const splitCommas = Boolean(wheelSplitCommasChk && wheelSplitCommasChk.checked);
+    const parsed = parseWheelNames(wheelBulkPasteInput.value, splitCommas);
+    wheelDetectedCount.textContent = `${parsed.length} name${parsed.length === 1 ? '' : 's'} detected`;
+  }
+
+  function updateCustomWheelDetectedCount() {
+    if (!customWheelEntriesInput || !customWheelDetectedCount) return;
+    const splitCommas = Boolean(customWheelSplitCommasChk && customWheelSplitCommasChk.checked);
+    const parsed = parseWheelNames(customWheelEntriesInput.value, splitCommas);
+    customWheelDetectedCount.textContent = `${parsed.length} entr${parsed.length === 1 ? 'y' : 'ies'} detected`;
+  }
+
   // ── Inline Custom Wheel CRUD Form ──
   function openCustomWheelForm(existingWheel = null) {
     if (!customWheelFormSection) return;
@@ -833,18 +894,27 @@
     if (customWheelNameInput) {
       customWheelNameInput.value = existingWheel ? existingWheel.name : '';
     }
+    if (customWheelQuickEntryInput) {
+      customWheelQuickEntryInput.value = '';
+    }
     if (customWheelEntriesInput) {
       customWheelEntriesInput.value = existingWheel ? existingWheel.entries.join('\n') : '';
+    }
+    if (customWheelSplitCommasChk) {
+      customWheelSplitCommasChk.checked = false;
     }
     if (customWheelRemoveChk) {
       customWheelRemoveChk.checked = existingWheel ? Boolean(existingWheel.removeAfterSpin) : false;
     }
+    showInlineStatus(customWheelPasteStatus, '');
+    updateCustomWheelDetectedCount();
     customWheelFormSection.classList.remove('hidden');
     if (customWheelNameInput) customWheelNameInput.focus();
   }
 
   function closeCustomWheelForm() {
     editingWheelId = null;
+    showInlineStatus(customWheelPasteStatus, '');
     if (customWheelFormSection) {
       customWheelFormSection.classList.add('hidden');
     }
@@ -853,16 +923,15 @@
   function saveCustomWheelFromForm() {
     if (!window.ArcadeStore) return;
     const name = (customWheelNameInput ? customWheelNameInput.value : '').trim();
-    const rawLines = (customWheelEntriesInput ? customWheelEntriesInput.value : '')
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
+    const splitCommas = Boolean(customWheelSplitCommasChk && customWheelSplitCommasChk.checked);
+    const rawLines = parseWheelNames(customWheelEntriesInput ? customWheelEntriesInput.value : '', splitCommas);
 
     if (!name) {
       if (customWheelNameInput) customWheelNameInput.focus();
       return;
     }
     if (rawLines.length < 2) {
+      showInlineStatus(customWheelPasteStatus, 'Add at least 2 entries to save a custom wheel.');
       if (customWheelEntriesInput) customWheelEntriesInput.focus();
       return;
     }
@@ -925,10 +994,155 @@
         window.ArcadeStore.setActiveTank(wheelSectionSelect.value);
       }
       pickedKeys.clear();
+      showInlineStatus(wheelPasteStatus, '');
       renderAllUI();
       drawWheel();
       emitWheelState();
     });
+  }
+
+  // Active Section Roster Quick Add & Bulk Paste
+  function handleWheelQuickAddStudent() {
+    if (!wheelQuickAddInput || !window.ArcadeStore) return;
+    const parsed = parseWheelNames(wheelQuickAddInput.value, false);
+    if (parsed.length === 0) return;
+    const activeName = window.ArcadeStore.getActiveTankName();
+    const res = window.ArcadeStore.addStudents(activeName, parsed);
+    wheelQuickAddInput.value = '';
+    showInlineStatus(wheelPasteStatus, formatWheelBatchMsg(res, '', 'name'));
+    wheelQuickAddInput.focus();
+  }
+
+  if (wheelQuickAddBtn) {
+    wheelQuickAddBtn.addEventListener('click', handleWheelQuickAddStudent);
+  }
+  if (wheelQuickAddInput) {
+    wheelQuickAddInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleWheelQuickAddStudent();
+      }
+    });
+    wheelQuickAddInput.addEventListener('paste', (e) => {
+      if (!window.ArcadeStore) return;
+      const pasted = e.clipboardData ? e.clipboardData.getData('text') : '';
+      const parsed = parseWheelNames(pasted, false);
+      if (parsed.length >= 2) {
+        e.preventDefault();
+        const activeName = window.ArcadeStore.getActiveTankName();
+        const res = window.ArcadeStore.addStudents(activeName, parsed);
+        wheelQuickAddInput.value = '';
+        showInlineStatus(wheelPasteStatus, formatWheelBatchMsg(res, 'from clipboard', 'name'));
+      }
+    });
+  }
+
+  if (wheelLoadCurrentBtn && wheelBulkPasteInput) {
+    wheelLoadCurrentBtn.addEventListener('click', () => {
+      if (!window.ArcadeStore) return;
+      const activeName = window.ArcadeStore.getActiveTankName();
+      const students = window.ArcadeStore.getStudents(activeName);
+      wheelBulkPasteInput.value = students.map((s) => s.name).join('\n');
+      updateWheelRosterDetectedCount();
+      showInlineStatus(wheelPasteStatus, `Loaded ${students.length} current name${students.length === 1 ? '' : 's'} into the editor.`);
+      wheelBulkPasteInput.focus();
+    });
+  }
+  if (wheelBulkPasteInput) {
+    wheelBulkPasteInput.addEventListener('input', updateWheelRosterDetectedCount);
+  }
+  if (wheelSplitCommasChk) {
+    wheelSplitCommasChk.addEventListener('change', updateWheelRosterDetectedCount);
+  }
+  if (wheelAddListBtn && wheelBulkPasteInput) {
+    wheelAddListBtn.addEventListener('click', () => {
+      if (!window.ArcadeStore) return;
+      const splitCommas = Boolean(wheelSplitCommasChk && wheelSplitCommasChk.checked);
+      const parsed = parseWheelNames(wheelBulkPasteInput.value, splitCommas);
+      if (parsed.length === 0) {
+        showInlineStatus(wheelPasteStatus, 'Paste or type student names first.');
+        return;
+      }
+      const activeName = window.ArcadeStore.getActiveTankName();
+      const res = window.ArcadeStore.addStudents(activeName, parsed);
+      if (res.added > 0) {
+        wheelBulkPasteInput.value = '';
+        updateWheelRosterDetectedCount();
+      }
+      showInlineStatus(wheelPasteStatus, formatWheelBatchMsg(res, '', 'name'));
+    });
+  }
+  if (wheelReplaceListBtn && wheelBulkPasteInput) {
+    wheelReplaceListBtn.addEventListener('click', () => {
+      if (!window.ArcadeStore) return;
+      const splitCommas = Boolean(wheelSplitCommasChk && wheelSplitCommasChk.checked);
+      const parsed = parseWheelNames(wheelBulkPasteInput.value, splitCommas);
+      const activeName = window.ArcadeStore.getActiveTankName();
+      pickedKeys.clear();
+      window.ArcadeStore.setTankStudents(activeName, parsed);
+      wheelBulkPasteInput.value = '';
+      updateWheelRosterDetectedCount();
+      showInlineStatus(wheelPasteStatus, `Replaced "${activeName}" with ${parsed.length} name${parsed.length === 1 ? '' : 's'}.`);
+    });
+  }
+
+  // Custom Wheel Quick Entry & Paste Interception
+  function appendCustomWheelEntries(parsedEntries, sourceLabel = '') {
+    if (!customWheelEntriesInput) return;
+    const splitCommas = Boolean(customWheelSplitCommasChk && customWheelSplitCommasChk.checked);
+    const existing = parseWheelNames(customWheelEntriesInput.value, splitCommas);
+    const seen = new Set(existing.map((e) => e.toLowerCase()));
+    let added = 0;
+    let skipped = 0;
+    parsedEntries.forEach((entry) => {
+      const key = entry.toLowerCase();
+      if (seen.has(key)) {
+        skipped += 1;
+        return;
+      }
+      seen.add(key);
+      existing.push(entry);
+      added += 1;
+    });
+    customWheelEntriesInput.value = existing.join('\n');
+    updateCustomWheelDetectedCount();
+    showInlineStatus(customWheelPasteStatus, formatWheelBatchMsg({ added, skipped }, sourceLabel, 'entry'));
+  }
+
+  function handleCustomWheelQuickEntry() {
+    if (!customWheelQuickEntryInput) return;
+    const parsed = parseWheelNames(customWheelQuickEntryInput.value, false);
+    if (parsed.length === 0) return;
+    customWheelQuickEntryInput.value = '';
+    appendCustomWheelEntries(parsed);
+    customWheelQuickEntryInput.focus();
+  }
+
+  if (customWheelQuickEntryBtn) {
+    customWheelQuickEntryBtn.addEventListener('click', handleCustomWheelQuickEntry);
+  }
+  if (customWheelQuickEntryInput) {
+    customWheelQuickEntryInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleCustomWheelQuickEntry();
+      }
+    });
+    customWheelQuickEntryInput.addEventListener('paste', (e) => {
+      const pasted = e.clipboardData ? e.clipboardData.getData('text') : '';
+      const parsed = parseWheelNames(pasted, false);
+      if (parsed.length >= 2) {
+        e.preventDefault();
+        customWheelQuickEntryInput.value = '';
+        appendCustomWheelEntries(parsed, 'from clipboard');
+      }
+    });
+  }
+  if (customWheelEntriesInput) {
+    customWheelEntriesInput.addEventListener('input', updateCustomWheelDetectedCount);
+  }
+  if (customWheelSplitCommasChk) {
+    customWheelSplitCommasChk.addEventListener('change', updateCustomWheelDetectedCount);
   }
   if (wheelCustomSelect) {
     wheelCustomSelect.addEventListener('change', () => {

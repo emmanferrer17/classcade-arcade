@@ -175,7 +175,7 @@
         </div>
       </section>
 
-      <!-- Add Student On The Fly -->
+      <!-- Add Student On The Fly (Multi-name paste intercepted automatically) -->
       <section class="drawer-section">
         <label class="drawer-label" for="quickAddStudentInput">Quick Add Student</label>
         <div class="row-group">
@@ -183,10 +183,39 @@
             type="text"
             id="quickAddStudentInput"
             class="glass-input"
-            placeholder="Enter student name..."
-            maxlength="40"
+            autocomplete="off"
+            placeholder="Type one name or paste a list…"
+            maxlength="80"
           />
           <button type="button" id="quickAddStudentBtn" class="btn btn-primary">Add</button>
+        </div>
+        <div id="slotsPasteStatus" class="slots-paste-status hidden" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- Bulk Paste Roster -->
+      <section class="drawer-section">
+        <div class="roster-list-header">
+          <label class="drawer-label" for="bulkPasteRosterInput" style="margin-bottom: 0;">Bulk Paste Roster</label>
+          <button type="button" id="slotsLoadCurrentBtn" class="slots-text-link-btn">Load Current</button>
+        </div>
+        <textarea
+          id="bulkPasteRosterInput"
+          class="glass-textarea slots-bulk-textarea"
+          rows="4"
+          autocomplete="off"
+          placeholder="Paste names from Messenger, Notes, or Excel — numbered lists and headers are cleaned automatically"
+        ></textarea>
+        <div class="slots-paste-meta">
+          <span id="slotsDetectedCount" class="slots-detected-count">0 names detected</span>
+          <label class="slots-comma-toggle" for="slotsSplitCommasChk">
+            <input type="checkbox" id="slotsSplitCommasChk" />
+            <span>Split by commas</span>
+          </label>
+        </div>
+        <p class="slots-comma-hint">Turn on only for lists like: Juan, Maria, Pedro</p>
+        <div class="slots-bulk-actions">
+          <button type="button" id="slotsAddListBtn" class="btn btn-primary btn-compact">Add to List</button>
+          <button type="button" id="slotsReplaceListBtn" class="btn btn-secondary btn-compact">Replace List</button>
         </div>
       </section>
 

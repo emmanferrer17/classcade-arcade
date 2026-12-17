@@ -75,6 +75,13 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
   const deleteTankBtn = document.getElementById('deleteTankBtn');
   const quickAddStudentInput = document.getElementById('quickAddStudentInput');
   const quickAddStudentBtn = document.getElementById('quickAddStudentBtn');
+  const slotsPasteStatus = document.getElementById('slotsPasteStatus');
+  const bulkPasteRosterInput = document.getElementById('bulkPasteRosterInput');
+  const slotsLoadCurrentBtn = document.getElementById('slotsLoadCurrentBtn');
+  const slotsDetectedCount = document.getElementById('slotsDetectedCount');
+  const slotsSplitCommasChk = document.getElementById('slotsSplitCommasChk');
+  const slotsAddListBtn = document.getElementById('slotsAddListBtn');
+  const slotsReplaceListBtn = document.getElementById('slotsReplaceListBtn');
   const markAllPresentBtn = document.getElementById('markAllPresentBtn');
   const rosterPresentBadge = document.getElementById('rosterPresentBadge');
   const studentListEl = document.getElementById('studentList');
@@ -929,12 +936,53 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     }
   });
 
+  function parseSlotsNameList(rawText, splitCommas = false) {
+    if (window.ArcadeStore && typeof window.ArcadeStore.parseNameList === 'function') {
+      return window.ArcadeStore.parseNameList(rawText, { splitCommas });
+    }
+    return String(rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  }
+
+  function showSlotsPasteStatus(message) {
+    if (!slotsPasteStatus) return;
+    if (!message) {
+      slotsPasteStatus.textContent = '';
+      slotsPasteStatus.classList.add('hidden');
+      return;
+    }
+    slotsPasteStatus.textContent = message;
+    slotsPasteStatus.classList.remove('hidden');
+  }
+
+  function formatSlotsBatchMsg(result, sourceLabel = '') {
+    const suffix = sourceLabel ? ` ${sourceLabel}` : '';
+    if (result.added > 0 && result.skipped > 0) {
+      return `Added ${result.added} name${result.added === 1 ? '' : 's'}${suffix} (skipped ${result.skipped} duplicate${result.skipped === 1 ? '' : 's'}).`;
+    }
+    if (result.added > 0) {
+      return `Added ${result.added} name${result.added === 1 ? '' : 's'}${suffix}.`;
+    }
+    if (result.skipped > 0) {
+      return `Skipped ${result.skipped} duplicate${result.skipped === 1 ? '' : 's'} — all names are already in this section.`;
+    }
+    return 'No valid student names detected.';
+  }
+
+  function updateSlotsDetectedCount() {
+    if (!bulkPasteRosterInput || !slotsDetectedCount) return;
+    const splitCommas = Boolean(slotsSplitCommasChk && slotsSplitCommasChk.checked);
+    const parsed = parseSlotsNameList(bulkPasteRosterInput.value, splitCommas);
+    slotsDetectedCount.textContent = `${parsed.length} name${parsed.length === 1 ? '' : 's'} detected`;
+  }
+
   function handleQuickAddStudent() {
-    const name = (quickAddStudentInput.value || '').trim();
-    if (!name || !window.ArcadeStore) return;
+    if (!window.ArcadeStore) return;
+    const parsed = parseSlotsNameList(quickAddStudentInput.value, false);
+    if (parsed.length === 0) return;
     const activeName = window.ArcadeStore.getActiveTankName();
-    window.ArcadeStore.addStudent(activeName, name);
+    const res = window.ArcadeStore.addStudents(activeName, parsed);
     quickAddStudentInput.value = '';
+    showSlotsPasteStatus(formatSlotsBatchMsg(res));
     quickAddStudentInput.focus();
   }
 
@@ -945,6 +993,69 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       handleQuickAddStudent();
     }
   });
+  quickAddStudentInput.addEventListener('paste', (event) => {
+    if (!window.ArcadeStore) return;
+    const pasted = event.clipboardData ? event.clipboardData.getData('text') : '';
+    const parsed = parseSlotsNameList(pasted, false);
+    if (parsed.length >= 2) {
+      event.preventDefault();
+      const activeName = window.ArcadeStore.getActiveTankName();
+      const res = window.ArcadeStore.addStudents(activeName, parsed);
+      quickAddStudentInput.value = '';
+      showSlotsPasteStatus(formatSlotsBatchMsg(res, 'from clipboard'));
+    }
+  });
+
+  if (slotsLoadCurrentBtn && bulkPasteRosterInput) {
+    slotsLoadCurrentBtn.addEventListener('click', () => {
+      if (!window.ArcadeStore) return;
+      const activeName = window.ArcadeStore.getActiveTankName();
+      const students = window.ArcadeStore.getStudents(activeName);
+      bulkPasteRosterInput.value = students.map((s) => s.name).join('\n');
+      updateSlotsDetectedCount();
+      showSlotsPasteStatus(`Loaded ${students.length} current name${students.length === 1 ? '' : 's'} into the editor.`);
+      bulkPasteRosterInput.focus();
+    });
+  }
+
+  if (bulkPasteRosterInput) {
+    bulkPasteRosterInput.addEventListener('input', updateSlotsDetectedCount);
+  }
+  if (slotsSplitCommasChk) {
+    slotsSplitCommasChk.addEventListener('change', updateSlotsDetectedCount);
+  }
+
+  if (slotsAddListBtn && bulkPasteRosterInput) {
+    slotsAddListBtn.addEventListener('click', () => {
+      if (!window.ArcadeStore) return;
+      const splitCommas = Boolean(slotsSplitCommasChk && slotsSplitCommasChk.checked);
+      const parsed = parseSlotsNameList(bulkPasteRosterInput.value, splitCommas);
+      if (parsed.length === 0) {
+        showSlotsPasteStatus('Paste or type student names first.');
+        return;
+      }
+      const activeName = window.ArcadeStore.getActiveTankName();
+      const res = window.ArcadeStore.addStudents(activeName, parsed);
+      if (res.added > 0) {
+        bulkPasteRosterInput.value = '';
+        updateSlotsDetectedCount();
+      }
+      showSlotsPasteStatus(formatSlotsBatchMsg(res));
+    });
+  }
+
+  if (slotsReplaceListBtn && bulkPasteRosterInput) {
+    slotsReplaceListBtn.addEventListener('click', () => {
+      if (!window.ArcadeStore) return;
+      const splitCommas = Boolean(slotsSplitCommasChk && slotsSplitCommasChk.checked);
+      const parsed = parseSlotsNameList(bulkPasteRosterInput.value, splitCommas);
+      const activeName = window.ArcadeStore.getActiveTankName();
+      window.ArcadeStore.setTankStudents(activeName, parsed);
+      bulkPasteRosterInput.value = '';
+      updateSlotsDetectedCount();
+      showSlotsPasteStatus(`Replaced "${activeName}" with ${parsed.length} name${parsed.length === 1 ? '' : 's'}.`);
+    });
+  }
 
   markAllPresentBtn.addEventListener('click', () => {
     if (!window.ArcadeStore) return;

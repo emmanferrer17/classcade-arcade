@@ -72,6 +72,46 @@
           <label class="wheel-field-label" for="wheelSectionSelect">Active Section</label>
           <select id="wheelSectionSelect" class="glass-select" aria-label="Active Section"></select>
           <p class="wheel-helper-note">Automatically synced with Daily Attendance. Absent students are excluded.</p>
+
+          <div class="wheel-roster-tools">
+            <label class="wheel-field-label" for="wheelQuickAddInput">Quick Add Student</label>
+            <div class="wheel-quick-row">
+              <input
+                type="text"
+                id="wheelQuickAddInput"
+                class="glass-input"
+                autocomplete="off"
+                placeholder="Type one name or paste a list…"
+                maxlength="80"
+              />
+              <button type="button" id="wheelQuickAddBtn" class="btn btn-primary wheel-mini-btn">Add</button>
+            </div>
+
+            <div class="wheel-label-row">
+              <label class="wheel-field-label" for="wheelBulkPasteInput" style="margin-bottom: 0;">Bulk Paste Roster</label>
+              <button type="button" id="wheelLoadCurrentBtn" class="wheel-text-link-btn">Load Current</button>
+            </div>
+            <textarea
+              id="wheelBulkPasteInput"
+              class="glass-textarea wheel-bulk-textarea"
+              rows="4"
+              autocomplete="off"
+              placeholder="Paste names from Messenger, Notes, or Excel — numbered lists and headers are cleaned automatically"
+            ></textarea>
+            <div class="wheel-paste-meta">
+              <span id="wheelDetectedCount" class="wheel-detected-count">0 names detected</span>
+              <label class="wheel-comma-toggle" for="wheelSplitCommasChk">
+                <input type="checkbox" id="wheelSplitCommasChk" />
+                <span>Split by commas</span>
+              </label>
+            </div>
+            <p class="wheel-comma-hint">Turn on only for lists like: Juan, Maria, Pedro</p>
+            <div id="wheelPasteStatus" class="wheel-paste-status hidden" role="status" aria-live="polite"></div>
+            <div class="wheel-bulk-actions">
+              <button type="button" id="wheelAddListBtn" class="btn btn-primary wheel-mini-btn">Add to List</button>
+              <button type="button" id="wheelReplaceListBtn" class="btn btn-secondary wheel-mini-btn">Replace List</button>
+            </div>
+          </div>
         </div>
 
         <div id="customSourcePanel" class="wheel-subpanel hidden">
@@ -95,8 +135,25 @@
         </div>
 
         <div class="wheel-form-field">
-          <label class="wheel-field-label" for="customWheelEntriesInput">Entries (one per line)</label>
-          <textarea id="customWheelEntriesInput" class="glass-textarea wheel-entries-textarea" rows="6" placeholder="20 Pesos&#10;50 Pesos&#10;100 Pesos&#10;Bonus +20"></textarea>
+          <label class="wheel-field-label" for="customWheelQuickEntryInput">Quick Add Entry</label>
+          <div class="wheel-quick-row">
+            <input type="text" id="customWheelQuickEntryInput" class="glass-input" autocomplete="off" placeholder="Type one entry or paste a list…" maxlength="80" />
+            <button type="button" id="customWheelQuickEntryBtn" class="btn btn-secondary wheel-mini-btn">Add</button>
+          </div>
+        </div>
+
+        <div class="wheel-form-field">
+          <label class="wheel-field-label" for="customWheelEntriesInput">Entries (paste from Messenger, Notes, or Excel)</label>
+          <textarea id="customWheelEntriesInput" class="glass-textarea wheel-entries-textarea" rows="5" placeholder="Paste entries from Messenger, Notes, or Excel — numbered lists and headers are cleaned automatically"></textarea>
+          <div class="wheel-paste-meta" style="margin-top: 6px;">
+            <span id="customWheelDetectedCount" class="wheel-detected-count">0 entries detected</span>
+            <label class="wheel-comma-toggle" for="customWheelSplitCommasChk">
+              <input type="checkbox" id="customWheelSplitCommasChk" />
+              <span>Split by commas</span>
+            </label>
+          </div>
+          <p class="wheel-comma-hint">Turn on only for lists like: 20 Pesos, 50 Pesos, Bonus +20</p>
+          <div id="customWheelPasteStatus" class="wheel-paste-status hidden" role="status" aria-live="polite"></div>
         </div>
 
         <label class="wheel-toggle-row" for="customWheelRemoveChk">

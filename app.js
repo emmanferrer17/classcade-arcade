@@ -78,9 +78,16 @@
   const drawerConfirmDeleteBtn = document.getElementById('drawerConfirmDeleteBtn');
   const drawerCancelDeleteBtn = document.getElementById('drawerCancelDeleteBtn');
 
+  const drawerQuickAddInput = document.getElementById('drawerQuickAddInput');
+  const drawerQuickAddBtn = document.getElementById('drawerQuickAddBtn');
+  const drawerLoadCurrentBtn = document.getElementById('drawerLoadCurrentBtn');
+  const drawerCurrentRosterCount = document.getElementById('drawerCurrentRosterCount');
   const drawerRosterTextarea = document.getElementById('drawerRosterTextarea');
   const drawerRosterLineCount = document.getElementById('drawerRosterLineCount');
-  const drawerSaveNamesBtn = document.getElementById('drawerSaveNamesBtn');
+  const drawerSplitCommasChk = document.getElementById('drawerSplitCommasChk');
+  const drawerPasteStatus = document.getElementById('drawerPasteStatus');
+  const drawerAddNamesBtn = document.getElementById('drawerAddNamesBtn');
+  const drawerReplaceNamesBtn = document.getElementById('drawerReplaceNamesBtn');
   const drawerResetPickedBtn = document.getElementById('drawerResetPickedBtn');
 
   const drawerAttendanceSummary = document.getElementById('drawerAttendanceSummary');
@@ -270,21 +277,45 @@
       drawerDeleteSectionBtn.disabled = names.length <= 1;
     }
 
-    if (drawerRosterTextarea) {
-      drawerRosterTextarea.value = allStudents.map((s) => s.name).join('\n');
-      updateTextareaLineCount();
+    if (drawerCurrentRosterCount) {
+      drawerCurrentRosterCount.textContent = String(allStudents.length);
     }
+    updateTextareaLineCount();
 
     renderAttendanceList();
   }
 
+  function getParsedTextareaNames() {
+    if (!drawerRosterTextarea) return [];
+    const splitCommas = Boolean(drawerSplitCommasChk && drawerSplitCommasChk.checked);
+    return Store.parseNameList(drawerRosterTextarea.value, { splitCommas });
+  }
+
   function updateTextareaLineCount() {
     if (!drawerRosterTextarea || !drawerRosterLineCount) return;
-    const lines = drawerRosterTextarea.value
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    drawerRosterLineCount.textContent = `${lines.length} name${lines.length === 1 ? '' : 's'}`;
+    const parsed = getParsedTextareaNames();
+    drawerRosterLineCount.textContent = `${parsed.length} name${parsed.length === 1 ? '' : 's'} detected`;
+  }
+
+  function showPasteStatus(message, isSuccess = true) {
+    if (!drawerPasteStatus) return;
+    drawerPasteStatus.textContent = message;
+    drawerPasteStatus.classList.toggle('is-success', Boolean(isSuccess));
+    setVisible(drawerPasteStatus, Boolean(message));
+  }
+
+  function formatBatchResultMessage(result, sourceLabel = '') {
+    const suffix = sourceLabel ? ` ${sourceLabel}` : '';
+    if (result.added > 0 && result.skipped > 0) {
+      return `Added ${result.added} name${result.added === 1 ? '' : 's'}${suffix} (skipped ${result.skipped} duplicate${result.skipped === 1 ? '' : 's'}).`;
+    }
+    if (result.added > 0) {
+      return `Added ${result.added} name${result.added === 1 ? '' : 's'}${suffix}.`;
+    }
+    if (result.skipped > 0) {
+      return `Skipped ${result.skipped} duplicate${result.skipped === 1 ? '' : 's'} — all names are already in this class.`;
+    }
+    return 'No valid student names detected.';
   }
 
   function renderAttendanceList() {
@@ -358,6 +389,7 @@
 
   function openDrawer(tab) {
     closeInlineForms();
+    showPasteStatus('', false);
     setDrawerTab(tab);
     renderClassControls();
     setVisible(drawerOverlay, true);
@@ -499,19 +531,95 @@
     });
   }
 
+  function handleQuickAddStudent() {
+    if (!drawerQuickAddInput) return;
+    const raw = drawerQuickAddInput.value;
+    const parsed = Store.parseNameList(raw);
+    if (parsed.length === 0) return;
+    const active = Store.getActiveTankName();
+    const res = Store.addStudents(active, parsed);
+    drawerQuickAddInput.value = '';
+    const msg = formatBatchResultMessage(res);
+    showPasteStatus(msg, res.added > 0);
+    showToast(msg, res.added > 0 ? 'success' : 'default');
+    drawerQuickAddInput.focus();
+  }
+
+  if (drawerQuickAddBtn) {
+    drawerQuickAddBtn.addEventListener('click', handleQuickAddStudent);
+  }
+  if (drawerQuickAddInput) {
+    drawerQuickAddInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleQuickAddStudent();
+      }
+    });
+    drawerQuickAddInput.addEventListener('paste', (e) => {
+      const pasted = e.clipboardData ? e.clipboardData.getData('text') : '';
+      const parsed = Store.parseNameList(pasted);
+      if (parsed.length >= 2) {
+        e.preventDefault();
+        const active = Store.getActiveTankName();
+        const res = Store.addStudents(active, parsed);
+        drawerQuickAddInput.value = '';
+        const msg = formatBatchResultMessage(res, 'from clipboard');
+        showPasteStatus(msg, res.added > 0);
+        showToast(msg, res.added > 0 ? 'success' : 'default');
+      }
+    });
+  }
+
+  if (drawerLoadCurrentBtn) {
+    drawerLoadCurrentBtn.addEventListener('click', () => {
+      if (!drawerRosterTextarea) return;
+      const active = Store.getActiveTankName();
+      const students = Store.getStudents(active);
+      drawerRosterTextarea.value = students.map((s) => s.name).join('\n');
+      updateTextareaLineCount();
+      showPasteStatus(`Loaded ${students.length} current name${students.length === 1 ? '' : 's'} into the editor.`, false);
+      drawerRosterTextarea.focus();
+    });
+  }
+
   if (drawerRosterTextarea) {
     drawerRosterTextarea.addEventListener('input', updateTextareaLineCount);
   }
+  if (drawerSplitCommasChk) {
+    drawerSplitCommasChk.addEventListener('change', updateTextareaLineCount);
+  }
 
-  if (drawerSaveNamesBtn) {
-    drawerSaveNamesBtn.addEventListener('click', () => {
+  if (drawerAddNamesBtn) {
+    drawerAddNamesBtn.addEventListener('click', () => {
       const active = Store.getActiveTankName();
-      const lines = String(drawerRosterTextarea ? drawerRosterTextarea.value : '')
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0);
-      Store.setTankStudents(active, lines);
-      showToast(`Saved ${lines.length} name${lines.length === 1 ? '' : 's'} to "${active}".`, 'success');
+      const parsed = getParsedTextareaNames();
+      if (parsed.length === 0) {
+        showPasteStatus('Paste or type student names above first.', false);
+        return;
+      }
+      const res = Store.addStudents(active, parsed);
+      if (drawerRosterTextarea && res.added > 0) {
+        drawerRosterTextarea.value = '';
+        updateTextareaLineCount();
+      }
+      const msg = formatBatchResultMessage(res);
+      showPasteStatus(msg, res.added > 0);
+      showToast(msg, res.added > 0 ? 'success' : 'default');
+    });
+  }
+
+  if (drawerReplaceNamesBtn) {
+    drawerReplaceNamesBtn.addEventListener('click', () => {
+      const active = Store.getActiveTankName();
+      const parsed = getParsedTextareaNames();
+      Store.setTankStudents(active, parsed);
+      if (drawerRosterTextarea) {
+        drawerRosterTextarea.value = '';
+        updateTextareaLineCount();
+      }
+      const msg = `Replaced "${active}" with ${parsed.length} name${parsed.length === 1 ? '' : 's'}.`;
+      showPasteStatus(msg, true);
+      showToast(msg, 'success');
     });
   }
 

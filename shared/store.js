@@ -1207,6 +1207,197 @@
     }
 
     /**
+     * Parse raw pasted roster text (from Messenger, Notes, Excel, Word, etc.)
+     * into a clean, deduplicated array of individual student names.
+     * @param {string} rawText
+     * @param {{ splitCommas?: boolean }} [options]
+     * @returns {Array<string>}
+     */
+    parseNameList(rawText, options = {}) {
+      if (typeof rawText !== 'string') return [];
+      const splitCommas = Boolean(options && options.splitCommas);
+
+      // Normalize line endings and strip zero-width / BOM invisible characters
+      const normalized = rawText
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/[\u200B-\u200D\uFEFF]/g, '');
+
+      const trimmedWhole = normalized.trim();
+      if (!trimmedWhole) return [];
+
+      const HEADER_WORDS = new Set([
+        'male', 'males', 'female', 'females',
+        'boys', 'girls', 'boy', 'girl',
+        'attendance', 'learners', 'learner', 'students', 'student',
+        'names', 'name', 'present', 'absent', 'list', 'roster',
+        'class list', 'student list', 'boys list', 'girls list',
+        'male learners', 'female learners'
+      ]);
+
+      // Helper to split inline numbered single-line lists such as:
+      // "1. Juan Dela Cruz 2. Maria Santos 3. Pedro Reyes" or "1) ... 2) ..."
+      const inlineNumberMarkerRe = /(?:^|\s)(?:(?:[0-9#*]\uFE0F?\u20E3)+|#\d{1,3}(?:[.)\-:]|\s)|(?:\d{1,3}[.)]))\s+/g;
+
+      function splitSingleChunk(chunk) {
+        const markers = chunk.match(inlineNumberMarkerRe);
+        if (markers && markers.length >= 2) {
+          return chunk
+            .replace(/\s+(?=(?:(?:[0-9#*]\uFE0F?\u20E3)+|#\d{1,3}(?:[.)\-:]|\s)|\d{1,3}[.)])\s+)/g, '\n')
+            .split('\n');
+        }
+        const delimRe = splitCommas ? /[\t;|•,]+/ : /[\t;|•]+/;
+        return chunk.split(delimRe);
+      }
+
+      let rawChunks = [];
+      if (trimmedWhole.includes('\n')) {
+        const lines = trimmedWhole.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (!line.trim()) continue;
+          // Handle Excel two-column "1\tJuan Dela Cruz" without splitting off the name
+          const excelNumbered = line.replace(/^\s*#?\d{1,3}[.)\-:]?\t+/, '');
+          const markers = excelNumbered.match(inlineNumberMarkerRe);
+          if (markers && markers.length >= 2) {
+            rawChunks.push(...splitSingleChunk(excelNumbered));
+          } else if (splitCommas && excelNumbered.includes(',')) {
+            rawChunks.push(...excelNumbered.split(','));
+          } else {
+            rawChunks.push(excelNumbered);
+          }
+        }
+      } else {
+        rawChunks = splitSingleChunk(trimmedWhole);
+      }
+
+      // Extended emoji/symbol regex with safe fallback for older JS engines
+      let leadingEmojiRe = null;
+      let trailingStatusEmojiRe = null;
+      try {
+        leadingEmojiRe = new RegExp('^(?:(?:[0-9#*]\\uFE0F?\\u20E3)+|(?:\\p{Extended_Pictographic}|[\\u2600-\\u27BF])(?:\\uFE0F|\\u200D(?:\\p{Extended_Pictographic}|[\\u2600-\\u27BF]))*)\\s*', 'u');
+        trailingStatusEmojiRe = new RegExp('\\s*(?:[\\u2705\\u2714\\u2611\\u2713\\u274C\\u274E\\u2B50\\u2605\\u2606]|\\p{Extended_Pictographic})(?:\\uFE0F)?\\s*$', 'u');
+      } catch {
+        leadingEmojiRe = /^(?:[0-9#*]\uFE0F?\u20E3|[\u2600-\u27BF])+\s*/;
+        trailingStatusEmojiRe = /\s*[\u2705\u2714\u2611\u2713\u274C\u274E\u2B50\u2605\u2606]\s*$/;
+      }
+
+      function cleanOneLine(raw) {
+        let s = String(raw || '').replace(/^\s*#?\d{1,3}[.)\-:]?\t+/, '');
+        s = s.replace(/\s+/g, ' ').trim();
+        if (!s) return '';
+
+        // Strip chained leading list prefixes (emojis, bullets, numbers, letters)
+        for (let pass = 0; pass < 5; pass++) {
+          const before = s;
+          // Keycap numbers & Messenger emojis / checkmarks
+          s = s.replace(leadingEmojiRe, '');
+          // Bullets, dashes, asterisks, arrows
+          s = s.replace(/^[-–—*•·‣▪▫◦●○►▸▹▶➤➜➡✓✔☑✅❌]+\s*/, '');
+          // Numbering: "1.", "1)", "1 -", "1-", "#1", "#1.", "1:"
+          s = s.replace(/^(?:#\s*\d{1,3}(?:[.)\-:\s]+|$)|\d{1,3}\s*[.)]\s*|\d{1,3}\s+[-–—:]\s*|\d{1,3}[-–—:]\s+)/, '');
+          // Lettered list prefixes: "a)", "b.", "A)" (avoids mangling "J. Rizal")
+          s = s.replace(/^(?:[a-z][.)]|[A-Z]\))\s+/, '');
+          s = s.trim();
+          if (s === before) break;
+        }
+
+        // Strip trailing attendance checkmarks/emojis copied from Messenger
+        for (let pass = 0; pass < 3; pass++) {
+          const before = s;
+          s = s.replace(trailingStatusEmojiRe, '').trim();
+          if (s === before) break;
+        }
+
+        // Collapse internal whitespace
+        s = s.replace(/\s+/g, ' ').trim();
+        if (!s) return '';
+
+        // Drop pure punctuation / numeric-only leftovers
+        if (/^[\d\s.\-–—:;,*•#()[\]\/]+$/.test(s)) return '';
+
+        // Skip standalone Messenger section/header lines
+        const headerKey = s.toLowerCase().replace(/[:\-–—\s]+$/g, '').trim();
+        if (HEADER_WORDS.has(headerKey)) return '';
+
+        return s;
+      }
+
+      const seen = new Set();
+      const result = [];
+      for (let i = 0; i < rawChunks.length; i++) {
+        const cleaned = cleanOneLine(rawChunks[i]);
+        if (!cleaned) continue;
+        const key = cleaned.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        result.push(cleaned);
+      }
+
+      return result;
+    }
+
+    /**
+     * Append multiple student names to a tank in a single atomic save,
+     * skipping case-insensitive duplicates already in the section.
+     * @param {string} tankName
+     * @param {Array<string>} names
+     * @returns {{ added: number, skipped: number, total: number, addedNames: Array<string> }}
+     */
+    addStudents(tankName, names) {
+      const name = tankName || this._activeTank;
+      if (!this._tanks[name]) this._tanks[name] = [];
+      const inputList = Array.isArray(names) ? names : this.parseNameList(String(names || ''));
+
+      const current = this._tanks[name];
+      const existingLower = new Set(
+        current.map((s) => (s && s.name ? s.name.trim().toLowerCase() : '')).filter(Boolean)
+      );
+
+      const addedNames = [];
+      let skipped = 0;
+      const now = Date.now();
+
+      for (let i = 0; i < inputList.length; i++) {
+        const clean = String(inputList[i] || '').replace(/\s+/g, ' ').trim();
+        if (!clean) continue;
+        const key = clean.toLowerCase();
+        if (existingLower.has(key)) {
+          skipped += 1;
+          continue;
+        }
+        existingLower.add(key);
+        const idx = current.length;
+        current.push({
+          id: `stu_${now}_${idx}`,
+          name: clean,
+          gender: 'unassigned',
+          active: true,
+          absent: false,
+          hue: Math.round(((idx * GOLDEN_ANGLE) % 360) * 10) / 10,
+          sat: idx % 2 === 0 ? 2.5 : 1.9,
+          lit: Math.round((1.05 + (idx % 3) * 0.10) * 100) / 100,
+          shapeKey: SHAPE_KEYS[idx % SHAPE_KEYS.length]
+        });
+        addedNames.push(clean);
+      }
+
+      if (addedNames.length > 0) {
+        this._tanks[name] = formatAndColorizeRoster(current);
+        this._save();
+        this._notify('set_students', { tankName: name, count: this._tanks[name].length, added: addedNames.length });
+        this._pushRosterToDiskAsync();
+      }
+
+      return {
+        added: addedNames.length,
+        skipped,
+        total: this._tanks[name].length,
+        addedNames
+      };
+    }
+
+    /**
      * Remove a student by name or index
      * @param {string} tankName
      * @param {string|number} identifier (name or index)
