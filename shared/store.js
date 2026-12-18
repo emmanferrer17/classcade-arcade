@@ -127,45 +127,17 @@
   const GOLDEN_ANGLE = 137.508; // degrees for optimal color separation
 
   /**
-   * Default sample tanks if storage is completely empty
+   * Clean first-visit demo class when storage is completely empty
    */
   const DEFAULT_TANKS = {
-    'Lily': [
-      { name: 'Alex Rivera', absent: false },
-      { name: 'Bella Chen', absent: false },
-      { name: 'Carlos Gomez', absent: false },
-      { name: 'Diana Prince', absent: false },
-      { name: 'Ethan Hunt', absent: false },
-      { name: 'Fiona Gallagher', absent: false },
-      { name: 'George Clark', absent: false },
-      { name: 'Hannah Abbott', absent: false },
-      { name: 'Ian Malcolm', absent: false },
-      { name: 'Julia Roberts', absent: false },
-    ],
-    'Orchid': [
-      { name: 'Liam Vance', absent: false },
-      { name: 'Mia Khalifa', absent: false },
-      { name: 'Noah Centineo', absent: false },
-      { name: 'Olivia Rodrigo', absent: false },
-      { name: 'Parker Peter', absent: false },
-      { name: 'Quinn Fabray', absent: false },
-      { name: 'Riley Reid', absent: false },
-      { name: 'Sophia Loren', absent: false },
-    ]
-  };
-
-  /**
-   * Clean first-visit demo class for the public Static Arcade
-   */
-  const STATIC_ARCADE_DEFAULT_TANKS = {
     'Sample Class': Array.from({ length: 12 }, (_, idx) => ({
       name: `Student ${idx + 1}`,
       absent: false
     }))
   };
 
-  const INITIAL_DEFAULT_TANKS = isStaticArcade ? STATIC_ARCADE_DEFAULT_TANKS : DEFAULT_TANKS;
-  const INITIAL_DEFAULT_ACTIVE = isStaticArcade ? 'Sample Class' : 'Lily';
+  const INITIAL_DEFAULT_TANKS = DEFAULT_TANKS;
+  const INITIAL_DEFAULT_ACTIVE = 'Sample Class';
 
   /**
    * Distribute golden-angle hues and styling attributes to an array of student objects
@@ -293,7 +265,7 @@
           }
         }
 
-        // If still empty, load defaults (Sample Class 1..12 in static mode, Lily/Orchid in local mode)
+        // If still empty, load clean default Sample Class (Student 1..12)
         if (!this._tanks || Object.keys(this._tanks).length === 0) {
           this._tanks = {};
           Object.keys(INITIAL_DEFAULT_TANKS).forEach(key => {
@@ -861,7 +833,7 @@
     }
 
     /**
-     * Return disk section ID for a section name (e.g., "Lily" -> "sec_lily").
+     * Return disk section ID for a section name (e.g., "Sample Class" -> "sec_sample_class").
      * @param {string} [sectionName]
      * @returns {string}
      */

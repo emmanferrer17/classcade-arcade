@@ -1,5 +1,5 @@
 /* =============================================================
-   ClassFish – app.js
+   Fish Hook – app.js
    Full-screen canvas recitation picker with Glassmorphism UI
    ============================================================= */
 
@@ -12,28 +12,28 @@ const THEMES = {
   ocean: {
     id: 'ocean',
     name: 'Ocean Reef',
-    bg: 'bg_reef.png',
-    items: ['fish_shape1.svg', 'fish_shape2.svg', 'fish_shape3.svg'],
-    base: 'shooter_base.svg',
-    hook: 'hook.svg',
+    bg: 'bg_reef.webp',
+    items: ['fish_shape1.webp', 'fish_shape2.webp', 'fish_shape3.webp'],
+    base: 'shooter_base.webp',
+    hook: 'hook.webp',
     behavior: 'swim',
     itemType: 'fish',
-    appTitle: '🐠 ClassFish',
+    appTitle: 'Fish Hook',
     appSubtitle: 'Recitation Picker',
-    scareBtnText: '🌊 Shuffle / Scare',
+    scareBtnText: 'Shuffle / Scare',
     catchTitle: 'You caught…',
-    actionBtnText: '🎣 Hook Again',
+    actionBtnText: 'Hook Again',
   }
 };
 
 let currentTheme = THEMES.ocean;
 
 const ASSET_PATHS = {
-  fish1: '../../assets/fish_shape1.svg',
-  fish2: '../../assets/fish_shape2.svg',
-  fish3: '../../assets/fish_shape3.svg',
-  base: '../../assets/shooter_base.svg',
-  hook: '../../assets/hook.svg',
+  fish1: '../../assets/fish_shape1.webp',
+  fish2: '../../assets/fish_shape2.webp',
+  fish3: '../../assets/fish_shape3.webp',
+  base: '../../assets/shooter_base.webp',
+  hook: '../../assets/hook.webp',
 };
 
 const FISH_W = 120;
@@ -148,7 +148,7 @@ let showNames = true;
 let scareEndTime = 0;
 
 let caughtTotal = 0;
-let activeTank = window.CLASSCADE_STATIC_ARCADE ? 'Sample Class' : 'Lily';
+let activeTank = 'Sample Class';
 let tankData = {};
 
 // Hook swing speed — mutable via slider
@@ -578,7 +578,7 @@ function isSoundEnabled() {
 function setSoundEnabled(enabled) {
   soundEnabled = Boolean(enabled);
   if (soundToggle) soundToggle.checked = soundEnabled;
-  if (soundLabel) soundLabel.textContent = soundEnabled ? '🔊 Sound & Music' : '🔇 Sound Muted';
+  if (soundLabel) soundLabel.textContent = soundEnabled ? 'Sound & Music' : 'Sound Muted';
 
   if (!soundEnabled || !isOverlayActive || !allowAudio) {
     if (!isOverlayActive || !allowAudio) {
@@ -950,11 +950,11 @@ function loadFromStorage() {
     } catch { tankData = {}; }
 
     if (!tankData || Object.keys(tankData).length === 0) {
-      tankData = IS_STATIC_ARCADE ? { 'Sample Class': [] } : { 'Lily': [], 'Orchid': [] };
+      tankData = { 'Sample Class': [] };
     }
 
     const saved = localStorage.getItem(LS_ACTIVE_KEY);
-    activeTank = (saved && tankData[saved]) ? saved : Object.keys(tankData)[0] || (IS_STATIC_ARCADE ? 'Sample Class' : 'Lily');
+    activeTank = (saved && tankData[saved]) ? saved : Object.keys(tankData)[0] || 'Sample Class';
   }
 
   try {
@@ -1052,7 +1052,7 @@ function loadSettings() {
     if (typeof s.soundEnabled === 'boolean') {
       soundEnabled = s.soundEnabled;
       if (soundToggle) soundToggle.checked = soundEnabled;
-      if (soundLabel) soundLabel.textContent = soundEnabled ? '🔊 Sound & Music' : '🔇 Sound Muted';
+      if (soundLabel) soundLabel.textContent = soundEnabled ? 'Sound & Music' : 'Sound Muted';
     }
   } catch (err) {
     console.warn('Failed to load settings:', err);
@@ -2677,7 +2677,7 @@ deleteTankBtn.addEventListener('click', () => {
   playClickSound();
   const tankKeys = window.ArcadeStore ? window.ArcadeStore.getTankNames() : Object.keys(tankData);
   if (tankKeys.length <= 1) {
-    deleteTankMessage.innerHTML = `⚠️ You cannot delete <strong>Section ${activeTank}</strong> because at least one section must remain.`;
+    deleteTankMessage.innerHTML = `You cannot delete <strong>Section ${activeTank}</strong> because at least one section must remain.`;
     confirmDeleteTank.style.display = 'none';
     cancelDeleteTank.textContent = 'Close';
   } else {
@@ -2703,7 +2703,7 @@ confirmDeleteTank.addEventListener('click', () => {
   } else {
     delete tankData[activeTank];
     const remaining = Object.keys(tankData);
-    activeTank = remaining[0] || (IS_STATIC_ARCADE ? 'Sample Class' : 'Lily');
+    activeTank = remaining[0] || 'Sample Class';
     if (!tankData[activeTank]) tankData[activeTank] = [];
   }
 

@@ -11,8 +11,8 @@ html, body {
 }
 
 body {
-  background-color: #fde68a;
-  background-image: url('../../assets/bg_arcade.jpg');
+  background-color: #E4F1FD;
+  background-image: url('../../assets/bg_arcade.webp');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -294,9 +294,9 @@ body.settings-open.history-open .slots-viewport {
   letter-spacing: 2px;
   text-transform: uppercase;
   color: #ffffff;
-  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  background: linear-gradient(180deg, #146EB8 0%, #0C459B 100%);
   border: 3px solid rgba(255, 255, 255, 0.92);
-  border-bottom: 6px solid #1e3a8a;
+  border-bottom: 6px solid #0C459B;
   border-radius: var(--radius-full);
   padding: 14px 58px;
   cursor: pointer;
@@ -307,7 +307,7 @@ body.settings-open.history-open .slots-viewport {
 
 #spinBtn:hover:not(:disabled) {
   transform: translateY(-2px);
-  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  background: linear-gradient(180deg, #1C8BE3 0%, #146EB8 100%);
   box-shadow: 0 16px 32px rgba(15, 23, 42, 0.34);
 }
 

@@ -5,7 +5,7 @@
     "description": "Ocean reef student randomizer with swimming fish and timed hook swing.",
     "folder": "hook",
     "url": "./games/hook/",
-    "preview": "./assets/bg_reef.png"
+    "preview": "./assets/thumb_hook.webp"
   },
   {
     "id": "slots",
@@ -13,7 +13,7 @@
     "description": "Configurable 1, 2, or 3 reel classroom jackpot and custom prompt spinner.",
     "folder": "slots",
     "url": "./games/slots/",
-    "preview": "./assets/bg_arcade.jpg"
+    "preview": "./assets/thumb_slots.webp"
   },
   {
     "id": "wheel",
@@ -21,6 +21,6 @@
     "description": "Attendance-synced student picker and reusable custom prize or prompt wheels.",
     "folder": "wheel",
     "url": "./games/wheel/",
-    "preview": "wheel-vector"
+    "preview": "./assets/thumb_wheel.webp"
   }
 ]

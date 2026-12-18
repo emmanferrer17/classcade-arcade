@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClassFish – Gamified Recitation Picker</title>
+  <title>Fish Hook – Classroom Recitation Picker</title>
   <meta name="description" content="A gamified classroom recitation picker with an ocean canvas, fish for each student, and a hook mechanic to randomly select students." />
   <meta name="theme-color" content="#1C8BE3" />
   <link rel="icon" type="image/png" href="../../assets/icons/classcade-icon.png" />
@@ -42,26 +42,27 @@
       <div id="sidebar-header">
         <div class="sidebar-header-top">
           <div>
-            <h1 id="app-title">🐠 ClassFish</h1>
+            <h1 id="app-title">Fish Hook</h1>
             <p id="app-subtitle">Recitation Picker</p>
           </div>
-          <button type="button" id="closeSidebarBtn" class="sidebar-close-btn" aria-label="Close panel">✕</button>
-        </div>
-        <div style="margin-top: 8px;">
-          <a href="../../" class="hub-back-link">← Back to Arcade Hub</a>
+          <button type="button" id="closeSidebarBtn" class="sidebar-close-btn" aria-label="Close panel">&times;</button>
         </div>
       </div>
 
       <!-- Section Selector -->
       <section class="sidebar-section">
-        <label class="section-label" for="tankSelect">🪣 Active Section</label>
+        <label class="section-label" for="tankSelect">Active Section</label>
         <div class="row-group">
           <select id="tankSelect" class="glass-input">
             <option value="Sample Class">Sample Class</option>
           </select>
-          <button id="addTankBtn" class="icon-btn" title="Add new section">＋</button>
-          <button id="renameTankBtn" class="icon-btn" title="Rename active section">✏️</button>
-          <button id="deleteTankBtn" class="icon-btn icon-btn-danger" title="Delete active section">🗑️</button>
+          <button id="addTankBtn" class="icon-btn" title="Add new section" aria-label="Add new section">+</button>
+          <button id="renameTankBtn" class="icon-btn" title="Rename active section" aria-label="Rename active section">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg>
+          </button>
+          <button id="deleteTankBtn" class="icon-btn icon-btn-danger" title="Delete active section" aria-label="Delete active section">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/></svg>
+          </button>
         </div>
       </section>
 
@@ -109,7 +110,7 @@
 
       <!-- Student List -->
       <section class="sidebar-section" id="studentListSection">
-        <label class="section-label">🐟 Students in Section
+        <label class="section-label">Students in Section
           <span id="studentCount" class="badge">0</span>
         </label>
         <ul id="studentList" class="student-list"></ul>
@@ -117,10 +118,10 @@
 
       <!-- Controls -->
       <section class="sidebar-section controls-section">
-        <label class="section-label">⚙️ Controls</label>
+        <label class="section-label">Controls</label>
 
         <label class="toggle-row" for="soundToggle">
-          <span id="soundLabel">🔊 Sound & Music</span>
+          <span id="soundLabel">Sound &amp; Music</span>
           <input type="checkbox" id="soundToggle" checked />
           <span class="toggle-switch"></span>
         </label>
@@ -132,37 +133,37 @@
         </label>
 
         <div class="slider-row">
-          <span>🔍 Zoom</span>
+          <span>Zoom</span>
           <input type="range" id="zoomSlider" min="1" max="2.5" step="0.05" value="1" />
           <span id="zoomValue">1.0×</span>
         </div>
 
         <div class="slider-row">
-          <span>⚡ Speed</span>
+          <span>Speed</span>
           <input type="range" id="fishSpeedSlider" min="1" max="10" step="1" value="4" />
           <span id="fishSpeedValue">4</span>
         </div>
 
         <div class="slider-row">
-          <span>💨 Dodge</span>
+          <span>Dodge</span>
           <input type="range" id="dodgeSpeedSlider" min="1" max="10" step="1" value="4" />
           <span id="dodgeSpeedValue">4</span>
         </div>
 
         <div class="slider-row">
-          <span>🎣 Swing</span>
+          <span>Swing</span>
           <input type="range" id="swingSpeedSlider" min="1" max="10" step="1" value="4" />
           <span id="swingSpeedValue">4</span>
         </div>
 
         <label class="toggle-row" for="autoPan">
-          <span>🤖 Auto-Pan Base</span>
+          <span>Auto-Pan Base</span>
           <input type="checkbox" id="autoPan" />
           <span class="toggle-switch"></span>
         </label>
 
         <div id="autoPanControls" class="slider-row hidden">
-          <span>🚀 Speed</span>
+          <span>Speed</span>
           <input type="range" id="autoPanSpeedSlider" min="1" max="10" step="1" value="3" />
           <span id="autoPanSpeedValue">3</span>
         </div>
@@ -170,7 +171,7 @@
 
       <!-- Action Buttons -->
       <section class="sidebar-section">
-        <button id="shuffleBtn" class="btn-secondary">🌊 Shuffle / Scare</button>
+        <button id="shuffleBtn" class="btn-secondary">Shuffle / Scare</button>
       </section>
     </aside>
 
@@ -191,7 +192,7 @@
       <h2 id="modalTitle">You caught…</h2>
       <h1 id="modalName">Student Name</h1>
       <div id="modalButtons">
-        <button id="modalHookAgainBtn" class="btn-primary">🎣 Hook Again</button>
+        <button id="modalHookAgainBtn" class="btn-primary">Hook Again</button>
       </div>
     </div>
   </div>
@@ -199,7 +200,7 @@
   <!-- ADD SECTION MODAL -->
   <div id="addTankModal" class="modal-overlay hidden">
     <div id="addTankContent" class="glass-panel modal-panel">
-      <h2>🪣 New Section</h2>
+      <h2>New Section</h2>
       <p>Enter a name for the new section:</p>
       <input type="text" id="newTankName" class="glass-input" placeholder="e.g. Section Coral" maxlength="30" />
       <div id="modalButtons" class="modal-buttons">
@@ -212,7 +213,7 @@
   <!-- RENAME SECTION MODAL -->
   <div id="renameTankModal" class="modal-overlay hidden">
     <div id="renameTankContent" class="glass-panel modal-panel">
-      <h2>✏️ Rename Section</h2>
+      <h2>Rename Section</h2>
       <p>Enter a new name for the section:</p>
       <input type="text" id="renameTankName" class="glass-input" placeholder="e.g. Section Coral" maxlength="30" />
       <div class="modal-buttons">
@@ -225,7 +226,7 @@
   <!-- DELETE SECTION MODAL -->
   <div id="deleteTankModal" class="modal-overlay hidden">
     <div id="deleteTankContent" class="glass-panel modal-panel">
-      <h2>🗑️ Delete Section</h2>
+      <h2>Delete Section</h2>
       <p id="deleteTankMessage">Are you sure you want to delete this section?</p>
       <div class="modal-buttons">
         <button id="confirmDeleteTank" class="btn-danger">Delete Section</button>

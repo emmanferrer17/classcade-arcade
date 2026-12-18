@@ -24,7 +24,7 @@
       description: 'Ocean reef student randomizer with swimming fish and timed hook swing.',
       folder: 'hook',
       url: './games/hook/',
-      preview: './assets/bg_reef.png'
+      preview: './assets/thumb_hook.webp'
     },
     {
       id: 'slots',
@@ -32,7 +32,7 @@
       description: 'Configurable 1, 2, or 3 reel classroom jackpot and custom prompt spinner.',
       folder: 'slots',
       url: './games/slots/',
-      preview: './assets/bg_arcade.jpg'
+      preview: './assets/thumb_slots.webp'
     },
     {
       id: 'wheel',
@@ -40,7 +40,7 @@
       description: 'Attendance-synced student picker and reusable custom prize or prompt wheels.',
       folder: 'wheel',
       url: './games/wheel/',
-      preview: 'wheel-vector'
+      preview: './assets/thumb_wheel.webp'
     }
   ];
 
@@ -147,56 +147,20 @@
     const art = document.createElement('div');
     art.className = 'arcade-game-art';
 
-    if (game.id === 'hook') {
-      art.style.backgroundImage = `url('${game.preview || './assets/bg_reef.png'}')`;
-      const sprites = document.createElement('div');
-      sprites.className = 'arcade-game-sprites';
-      sprites.innerHTML = [
-        '<img src="./assets/shooter_base.svg" alt="" width="48" height="38" />',
-        '<img src="./assets/hook.svg" alt="" width="28" height="46" />',
-        '<img src="./assets/fish_shape1.svg" alt="" width="56" height="34" />'
-      ].join('');
-      art.appendChild(sprites);
-      return art;
-    }
+    const fallbackById = {
+      hook: './assets/thumb_hook.webp',
+      slots: './assets/thumb_slots.webp',
+      wheel: './assets/thumb_wheel.webp'
+    };
+    const previewUrl = (typeof game.preview === 'string' && game.preview.trim() && game.preview !== 'wheel-vector')
+      ? game.preview.trim()
+      : (fallbackById[game.id] || '');
 
-    if (game.id === 'slots') {
-      art.style.backgroundImage = `url('${game.preview || './assets/bg_arcade.jpg'}')`;
-      const sprites = document.createElement('div');
-      sprites.className = 'arcade-game-sprites';
-      sprites.innerHTML = '<img src="./assets/slot_frame.png" alt="" width="132" height="112" class="arcade-slot-art-img" />';
-      art.appendChild(sprites);
-      return art;
-    }
-
-    if (game.id === 'wheel' || game.preview === 'wheel-vector') {
-      art.style.background = 'radial-gradient(circle at 50% 45%, #FFFFFF 0%, #E4F1FD 72%, #C5DFF8 100%)';
-      const sprites = document.createElement('div');
-      sprites.className = 'arcade-game-sprites';
-      sprites.innerHTML = [
-        '<svg viewBox="0 0 120 120" width="96" height="96" aria-hidden="true">',
-        '  <circle cx="60" cy="62" r="46" fill="#FFFFFF" stroke="#8DC4F0" stroke-width="4"></circle>',
-        '  <path d="M60 62 L60 18 A44 44 0 0 1 98 40 Z" fill="#0C459B"></path>',
-        '  <path d="M60 62 L98 40 A44 44 0 0 1 98 84 Z" fill="#1C8BE3"></path>',
-        '  <path d="M60 62 L98 84 A44 44 0 0 1 60 106 Z" fill="#8DC4F0"></path>',
-        '  <path d="M60 62 L60 106 A44 44 0 0 1 22 84 Z" fill="#1574C2"></path>',
-        '  <path d="M60 62 L22 84 A44 44 0 0 1 22 40 Z" fill="#C5DFF8"></path>',
-        '  <path d="M60 62 L22 40 A44 44 0 0 1 60 18 Z" fill="#1C8BE3"></path>',
-        '  <circle cx="60" cy="62" r="11" fill="#FFFFFF" stroke="#0C459B" stroke-width="3"></circle>',
-        '  <polygon points="60,24 53,8 67,8" fill="#0C459B" stroke="#FFFFFF" stroke-width="2"></polygon>',
-        '</svg>'
-      ].join('');
-      art.appendChild(sprites);
-      return art;
-    }
-
-    if (typeof game.preview === 'string' && game.preview.trim()) {
-      const img = document.createElement('img');
-      img.className = 'arcade-game-art-img';
-      img.src = game.preview.trim();
-      img.alt = '';
-      img.loading = 'lazy';
-      art.appendChild(img);
+    if (previewUrl) {
+      art.style.backgroundImage = `url('${previewUrl}')`;
+      art.style.backgroundSize = 'cover';
+      art.style.backgroundPosition = 'center';
+      art.style.backgroundRepeat = 'no-repeat';
     }
     return art;
   }

@@ -37,9 +37,9 @@
   --border-control: #B6D7F5;
   --border-strong: #8DC4F0;
 
-  /* ── Primary Actions (Classcade Blue #1C8BE3) & Deep Navy (#0C459B) ── */
-  --cta-primary: #1C8BE3;
-  --cta-primary-hover: #1574C2;
+  /* ── Primary Actions (AA-Deepened Blue #146EB8 for white text) & Deep Navy (#0C459B) ── */
+  --cta-primary: #146EB8;
+  --cta-primary-hover: #0F5A98;
 
   --brand-primary: #1C8BE3;
   --brand-primary-hover: #1574C2;
@@ -52,27 +52,6 @@
   --arcade-accent-hover: #1574C2;
   --arcade-tint: #E4F1FD;
   --arcade-tint-border: #8DC4F0;
-
-  /* ── Unified Blue Workspace Surface Tokens (No Pastel Rainbow Tints) ── */
-  --bento-decks: #F2F8FE;
-  --bento-decks-bg: #F2F8FE;
-  --bento-decks-border: #C5DFF8;
-  --bento-decks-accent: #0C459B;
-
-  --bento-games: #F2F8FE;
-  --bento-games-bg: #F2F8FE;
-  --bento-games-border: #C5DFF8;
-  --bento-games-accent: #0C459B;
-
-  --bento-activities: #F2F8FE;
-  --bento-activities-bg: #F2F8FE;
-  --bento-activities-border: #C5DFF8;
-  --bento-activities-accent: #0C459B;
-
-  --bento-library: #F2F8FE;
-  --bento-library-bg: #F2F8FE;
-  --bento-library-border: #C5DFF8;
-  --bento-library-accent: #0C459B;
 
   /* ── Ink Hierarchy (Navy-Anchored Readable Contrast) ── */
   --ink-primary: #0C459B;
@@ -449,11 +428,7 @@ h1, h2, h3, h4, h5, h6 {
   border-color: var(--accent-sky);
 }
 
-.badge-purple {
-  background: var(--bg-ice);
-  color: var(--deep-navy);
-  border-color: var(--accent-sky);
-}
+
 
 .badge-amber,
 .badge-yellow {
