@@ -72,6 +72,29 @@ body {
   padding: 2px 4px;
 }
 
+.app-brand-icon-wrap {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+}
+
+.app-brand-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+  flex-shrink: 0;
+  transform: scale(1.48);
+}
+
 .arcade-brand-mark {
   width: 28px;
   height: 28px;
