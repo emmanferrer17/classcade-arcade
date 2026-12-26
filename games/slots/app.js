@@ -59,6 +59,9 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
   const closeRosterBtn = document.getElementById('closeRosterBtn');
   const rosterSidebar = document.getElementById('rosterSidebar');
 
+  const toggleMaximizeBtn = document.getElementById('toggleMaximizeBtn');
+  const exitMaximizeBtn = document.getElementById('exitMaximizeBtn');
+
   const toggleHistoryBtn = document.getElementById('toggleHistoryBtn');
   const historyCountBadge = document.getElementById('historyCountBadge');
   const closeHistoryBtn = document.getElementById('closeHistoryBtn');
@@ -710,6 +713,63 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     return backtrack(0) ? chosen : null;
   }
 
+  function isMaximizedMode() {
+    return document.body.classList.contains('slots-maximized');
+  }
+
+  function syncMaximizeButtonsLock() {
+    if (toggleMaximizeBtn) toggleMaximizeBtn.disabled = isSpinning;
+    if (exitMaximizeBtn) exitMaximizeBtn.disabled = isSpinning;
+  }
+
+  function resyncRestingReelsLayout() {
+    syncReelItemHeight();
+    fontFitCache.clear();
+    if (!isSpinning) {
+      for (let i = 0; i < settings.panelCount; i++) {
+        reelTracks[i].style.transition = 'none';
+        reelTracks[i].style.transform = 'translateY(0px)';
+        populateTrack(reelTracks[i], currentSlices[i]);
+      }
+    } else {
+      for (let i = 0; i < settings.panelCount; i++) {
+        fitTrackItems(reelTracks[i]);
+      }
+    }
+  }
+
+  function setMaximizedMode(next) {
+    if (isSpinning) return;
+    const enable = Boolean(next);
+    if (enable === isMaximizedMode()) return;
+
+    if (enable) {
+      setDrawerOpen(settingsDrawer, toggleSettingsBtn, 'settings-open', false);
+      setDrawerOpen(rosterSidebar, toggleRosterBtn, 'roster-open', false);
+      setDrawerOpen(historyDrawer, toggleHistoryBtn, 'history-open', false);
+    }
+
+    document.body.classList.toggle('slots-maximized', enable);
+    if (toggleMaximizeBtn) {
+      toggleMaximizeBtn.classList.toggle('active', enable);
+      toggleMaximizeBtn.setAttribute('aria-pressed', String(enable));
+    }
+    if (exitMaximizeBtn) {
+      exitMaximizeBtn.classList.toggle('hidden', !enable);
+    }
+
+    // Force synchronous reflow so reel height and text fitting match immediately
+    if (reelsContainer) void reelsContainer.offsetHeight;
+    resyncRestingReelsLayout();
+    requestAnimationFrame(() => {
+      if (!isSpinning) resyncRestingReelsLayout();
+    });
+  }
+
+  function toggleMaximizedMode() {
+    setMaximizedMode(!isMaximizedMode());
+  }
+
   // ── Layout & Reel Sizing ──
   function syncReelItemHeight() {
     const firstVisibleCol = reelColumns.find((col) => !col.classList.contains('hidden-panel'));
@@ -721,6 +781,13 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
   }
 
   function getBaseFontSizeForPanels(panelCount) {
+    if (isMaximizedMode()) {
+      const vw = window.innerWidth || 1280;
+      const byHeight = Math.max(24, Math.round(itemHeight * (panelCount === 1 ? 0.44 : panelCount === 2 ? 0.36 : 0.30)));
+      if (panelCount === 1) return Math.min(88, Math.max(44, Math.min(byHeight, Math.round(vw * 0.052))));
+      if (panelCount === 2) return Math.min(68, Math.max(34, Math.min(byHeight, Math.round(vw * 0.038))));
+      return Math.min(52, Math.max(26, Math.min(byHeight, Math.round(vw * 0.028))));
+    }
     if (panelCount === 1) return 32;
     if (panelCount === 2) return 22;
     return 16;
@@ -729,8 +796,9 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
   function fitReelItemText(element) {
     if (!element) return;
 
+    const maximized = isMaximizedMode();
     const baseSize = getBaseFontSizeForPanels(settings.panelCount);
-    const minSize = 11;
+    const minSize = maximized ? 18 : 11;
     const width = Math.round(element.clientWidth);
     const height = Math.round(element.clientHeight);
 
@@ -739,7 +807,7 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
       return;
     }
 
-    const cacheKey = `${settings.panelCount}:${width}x${height}:${element.textContent}`;
+    const cacheKey = `${maximized ? 'max' : 'norm'}:${settings.panelCount}:${width}x${height}:${element.textContent}`;
     if (fontFitCache.has(cacheKey)) {
       element.style.fontSize = `${fontFitCache.get(cacheKey)}px`;
       return;
@@ -1343,6 +1411,7 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
     isSpinning = true;
     spinBtn.disabled = true;
+    syncMaximizeButtonsLock();
     if (insufficientPoolNotice) insufficientPoolNotice.classList.add('hidden');
     spinStatusHint.classList.remove('hidden');
     spinStatusHint.textContent = 'Spinning...';
@@ -1404,6 +1473,7 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
       modalTimerId = setTimeout(() => {
         isSpinning = false;
+        syncMaximizeButtonsLock();
         if (reelsPayline) reelsPayline.classList.remove('win-pulse');
         if (pendingRosterRefresh) {
           pendingRosterRefresh = false;
@@ -2025,18 +2095,61 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
     });
   });
 
+  if (toggleMaximizeBtn) {
+    toggleMaximizeBtn.addEventListener('click', toggleMaximizedMode);
+  }
+  if (exitMaximizeBtn) {
+    exitMaximizeBtn.addEventListener('click', () => setMaximizedMode(false));
+  }
+
   // ── Spin Triggers & Global Shortcuts ──
   spinBtn.addEventListener('click', handleSpin);
 
   document.addEventListener('keydown', (event) => {
-    const tag = document.activeElement && document.activeElement.tagName;
-    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    const activeEl = document.activeElement;
+    const tag = activeEl && activeEl.tagName;
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(activeEl && activeEl.isContentEditable);
 
     if (event.key === 'Escape') {
-      closeResultModal();
-      addTankModal.classList.add('hidden');
-      renameTankModal.classList.add('hidden');
-      deleteTankModal.classList.add('hidden');
+      const hasModalOpen =
+        (resultModal && !resultModal.classList.contains('hidden')) ||
+        (addTankModal && !addTankModal.classList.contains('hidden')) ||
+        (renameTankModal && !renameTankModal.classList.contains('hidden')) ||
+        (deleteTankModal && !deleteTankModal.classList.contains('hidden'));
+      if (hasModalOpen) {
+        closeResultModal();
+        addTankModal.classList.add('hidden');
+        renameTankModal.classList.add('hidden');
+        deleteTankModal.classList.add('hidden');
+        return;
+      }
+
+      const hasDrawerOpen =
+        (settingsDrawer && !settingsDrawer.classList.contains('hidden')) ||
+        (rosterSidebar && !rosterSidebar.classList.contains('hidden')) ||
+        (historyDrawer && !historyDrawer.classList.contains('hidden'));
+      if (hasDrawerOpen) {
+        setDrawerOpen(settingsDrawer, toggleSettingsBtn, 'settings-open', false);
+        setDrawerOpen(rosterSidebar, toggleRosterBtn, 'roster-open', false);
+        setDrawerOpen(historyDrawer, toggleHistoryBtn, 'history-open', false);
+        return;
+      }
+
+      if (isMaximizedMode() && !isSpinning) {
+        setMaximizedMode(false);
+      }
+      return;
+    }
+
+    if (!isTyping && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'f') {
+      const hasCrudModalOpen =
+        (addTankModal && !addTankModal.classList.contains('hidden')) ||
+        (renameTankModal && !renameTankModal.classList.contains('hidden')) ||
+        (deleteTankModal && !deleteTankModal.classList.contains('hidden'));
+      if (!hasCrudModalOpen && !isSpinning) {
+        event.preventDefault();
+        toggleMaximizedMode();
+      }
       return;
     }
 
@@ -2052,20 +2165,20 @@ const DEFAULT_ACTIONS = ['Explain Concept', 'Give Example', 'Draw on Board', 'Tr
 
   window.addEventListener('resize', () => {
     resizeConfettiCanvas();
-    syncReelItemHeight();
-    fontFitCache.clear();
-    if (!isSpinning) {
-      for (let i = 0; i < settings.panelCount; i++) {
-        reelTracks[i].style.transition = 'none';
-        reelTracks[i].style.transform = 'translateY(0px)';
-        populateTrack(reelTracks[i], currentSlices[i]);
-      }
-    } else {
-      for (let i = 0; i < settings.panelCount; i++) {
-        fitTrackItems(reelTracks[i]);
-      }
-    }
+    resyncRestingReelsLayout();
   });
+
+  if (typeof ResizeObserver !== 'undefined' && reelsContainer) {
+    let lastObservedHeight = 0;
+    const ro = new ResizeObserver(() => {
+      const h = Math.round(reelsContainer.getBoundingClientRect().height);
+      if (h > 0 && h !== lastObservedHeight) {
+        lastObservedHeight = h;
+        resyncRestingReelsLayout();
+      }
+    });
+    ro.observe(reelsContainer);
+  }
 
   if (window.ArcadeStore) {
     window.ArcadeStore.subscribe(() => {

@@ -37,8 +37,16 @@
       <button type="button" class="glass-pill-btn" id="toggleRosterBtn" aria-expanded="false" aria-controls="rosterSidebar">
         Roster
       </button>
+      <button type="button" class="glass-pill-btn" id="toggleMaximizeBtn" aria-pressed="false" title="Maximize slot machine (Shortcut: F)">
+        Maximize
+      </button>
     </div>
   </header>
+
+  <!-- Discreet Exit Control (Visible only in Maximize Mode) -->
+  <button type="button" id="exitMaximizeBtn" class="exit-maximize-btn hidden" aria-label="Exit Maximize Mode" title="Exit Maximize Mode (Esc or F)">
+    Exit
+  </button>
 
   <!-- Collapsible Settings Drawer (Left Frosted Panel) -->
   <aside id="settingsDrawer" class="glass-panel side-drawer left-drawer hidden" aria-label="Reel and Mode Settings">
